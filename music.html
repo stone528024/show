@@ -4,39 +4,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SONIC WAVE · 本地 Hi-Fi 音乐播放器</title>
+    <title>AURORA · Liquid Glass 音乐播放器</title>
     <!-- Tailwind CSS -->
     <script src="./3.4.17.js"></script>
     <!-- Lucide 图标库 -->
     <script src="./lucide.min.js"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        wave: {
-                            bg: '#0b0c10',
-                            sidebar: '#111319',
-                            card: '#161922',
-                            elevated: '#1e222e',
-                            purple: '#8b5cf6',
-                            cyan: '#2dd4bf',
-                            border: 'rgba(255, 255, 255, 0.07)'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
-        body {
-            background-color: #0b0c10;
-            color: #f1f5f9;
+        :root {
+            --glass-bg: rgba(255, 255, 255, 0.42);
+            --glass-bg-strong: rgba(255, 255, 255, 0.58);
+            --glass-border: rgba(255, 255, 255, 0.62);
+            --glass-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), inset 0 1px 1px rgba(255, 255, 255, 0.85), inset 0 -1px 1px rgba(255, 255, 255, 0.25);
+            --text-main: #0f172a;
+            --text-sub: rgba(15, 23, 42, 0.62);
+            --track-fill: #0f172a;
+            --track-bg: rgba(15, 23, 42, 0.16);
         }
 
+        body.theme-dark {
+            --glass-bg: rgba(18, 22, 34, 0.52);
+            --glass-bg-strong: rgba(255, 255, 255, 0.12);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --glass-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+            --text-main: #f8fafc;
+            --text-sub: rgba(248, 250, 252, 0.65);
+            --track-fill: #ffffff;
+            --track-bg: rgba(255, 255, 255, 0.22);
+        }
+
+        body {
+            color: var(--text-main);
+            transition: color 0.3s ease;
+        }
+
+        .ink-main {
+            color: var(--text-main);
+        }
+
+        .ink-sub {
+            color: var(--text-sub);
+        }
+
+        /* 液态玻璃核心材质 */
+        .liquid-glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(28px) saturate(185%);
+            -webkit-backdrop-filter: blur(28px) saturate(185%);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+        }
+
+        .liquid-pill {
+            background: var(--glass-bg);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.75);
+        }
+
+        /* 细滚动条 */
         ::-webkit-scrollbar {
-            width: 5px;
-            height: 5px;
+            width: 4px;
+            height: 4px;
         }
 
         ::-webkit-scrollbar-track {
@@ -44,76 +73,67 @@
         }
 
         ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.12);
+            background: rgba(15, 23, 42, 0.2);
             border-radius: 99px;
         }
 
-        ::-webkit-scrollbar-thumb:hover {
-            background: #8b5cf6;
+        body.theme-dark ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.22);
         }
 
-        @keyframes vinylSpin {
-            from {
-                transform: rotate(0deg);
-            }
-
-            to {
-                transform: rotate(360deg);
-            }
-        }
-
-        .vinyl-spin {
-            animation: vinylSpin 14s linear infinite;
-        }
-
-        .vinyl-paused {
-            animation-play-state: paused;
-        }
-
-        input[type="range"].wave-slider {
+        /* 液态玻璃滑块 */
+        input[type="range"].liquid-slider {
             -webkit-appearance: none;
             appearance: none;
             background: transparent;
             cursor: pointer;
         }
 
-        input[type="range"].wave-slider::-webkit-slider-runnable-track {
+        input[type="range"].liquid-slider::-webkit-slider-runnable-track {
             height: 4px;
             border-radius: 999px;
             background: linear-gradient(to right,
-                    #8b5cf6 0%,
-                    #2dd4bf var(--progress, 0%),
-                    rgba(255, 255, 255, 0.14) var(--progress, 0%),
-                    rgba(255, 255, 255, 0.14) 100%);
+                    var(--track-fill) 0%,
+                    var(--track-fill) var(--progress, 0%),
+                    var(--track-bg) var(--progress, 0%),
+                    var(--track-bg) 100%);
             transition: height 0.15s ease;
         }
 
-        input[type="range"].wave-slider:hover::-webkit-slider-runnable-track {
+        input[type="range"].liquid-slider:hover::-webkit-slider-runnable-track {
             height: 6px;
         }
 
-        input[type="range"].wave-slider::-webkit-slider-thumb {
+        input[type="range"].liquid-slider::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 12px;
-            height: 12px;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
             background: #ffffff;
-            box-shadow: 0 0 10px rgba(45, 212, 191, 0.85);
-            margin-top: -4px;
-            transform: scale(0);
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            margin-top: -5px;
+            transform: scale(0.85);
             transition: transform 0.15s ease;
         }
 
-        input[type="range"].wave-slider:hover::-webkit-slider-thumb,
-        input[type="range"].wave-slider:active::-webkit-slider-thumb {
-            transform: scale(1);
-            margin-top: -3px;
+        input[type="range"].liquid-slider:hover::-webkit-slider-thumb {
+            transform: scale(1.1);
+            margin-top: -4px;
         }
 
-        input[type="range"].vol-slider::-webkit-slider-thumb {
-            transform: scale(0.85);
-            margin-top: -4px;
+        .theme-orb {
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+        }
+
+        .theme-orb:hover {
+            transform: scale(1.18);
+        }
+
+        .theme-orb-active {
+            box-shadow: 0 0 0 2px #ffffff, 0 4px 12px rgba(0, 0, 0, 0.25);
+            transform: scale(1.12);
         }
 
         @keyframes progressShimmer {
@@ -131,447 +151,319 @@
             position: absolute;
             inset: 0;
             width: 50%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
             animation: progressShimmer 1.2s ease-in-out infinite;
         }
     </style>
 </head>
 
-<body class="h-full bg-wave-bg text-slate-100 font-sans select-none overflow-hidden flex flex-col antialiased">
+<body class="h-full font-sans select-none overflow-hidden flex flex-col relative antialiased">
 
-    <!-- ======================== 主体工作区：左侧栏 + 右侧内容 ======================== -->
-    <div class="flex-1 flex overflow-hidden">
+    <!-- ======================== 底层：流动丝绸极光背景画布 ======================== -->
+    <canvas id="liquid-bg-canvas" class="pointer-events-none fixed inset-0 w-full h-full z-0"></canvas>
 
-        <!-- 左侧导航栏 -->
-        <aside class="w-56 lg:w-60 bg-wave-sidebar border-r border-wave-border flex flex-col flex-shrink-0">
-            <!-- Brand (支持无边框窗口拖动) -->
-            <div data-tauri-drag-region ondblclick="tauriToggleMaximize()"
-                class="h-14 px-5 flex items-center gap-2.5 border-b border-wave-border cursor-default">
-                <div
-                    class="w-7 h-7 rounded-lg bg-gradient-to-tr from-wave-purple to-wave-cyan flex items-center justify-center shadow-lg shadow-wave-purple/25 pointer-events-none">
-                    <i data-lucide="audio-waveform" class="w-4 h-4 text-slate-950"></i>
+    <!-- ======================== 顶部液态玻璃导航栏（支持 Tauri 拖动） ======================== -->
+    <header id="top-navbar" data-tauri-drag-region
+        ondblclick="if(!event.target.closest('button, input')) tauriToggleMaximize()"
+        class="relative z-20 w-full max-w-6xl mx-auto px-5 sm:px-8 pt-4 pb-2 flex items-center justify-between gap-3 flex-shrink-0">
+
+        <!-- 左：Logo + 搜索胶囊 -->
+        <div class="flex items-center gap-3.5 min-w-0">
+            <div class="flex items-center gap-2 flex-shrink-0 pointer-events-none">
+                <div class="w-8 h-8 rounded-xl liquid-pill flex items-center justify-center ink-main">
+                    <i data-lucide="audio-waveform" class="w-4 h-4"></i>
                 </div>
-                <span class="font-bold tracking-wide text-sm text-white pointer-events-none">Resonance <span
-                        class="text-[10px] font-mono text-wave-cyan font-normal">LOCAL</span></span>
+                <span class="font-bold tracking-[0.18em] text-xs sm:text-sm ink-main">AURORA</span>
             </div>
 
-            <!-- 资料库导航 -->
-            <div class="p-3 space-y-1">
-                <div class="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-500">我的音乐库</div>
-                <button id="nav-all" onclick="setFilter('ALL')"
-                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold bg-white/[0.08] text-white transition">
-                    <span class="flex items-center gap-2.5"><i data-lucide="music"
-                            class="w-4 h-4 text-wave-cyan"></i>全部歌曲</span>
-                    <span id="count-all" class="font-mono text-[10px] text-slate-400">0</span>
-                </button>
-                <button id="nav-fav" onclick="setFilter('FAV')"
-                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition">
-                    <span class="flex items-center gap-2.5"><i data-lucide="heart" class="w-4 h-4"></i>我喜欢的音乐</span>
-                    <span id="count-fav" class="font-mono text-[10px] text-slate-500">0</span>
-                </button>
-                <button id="nav-recent" onclick="setFilter('RECENT')"
-                    class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-white/[0.04] transition">
-                    <span class="flex items-center gap-2.5"><i data-lucide="history" class="w-4 h-4"></i>最近播放</span>
-                    <span id="count-recent" class="font-mono text-[10px] text-slate-500">0</span>
+            <!-- 液态玻璃搜索框 -->
+            <div class="relative w-44 sm:w-64 md:w-72">
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3.5 top-2.5 ink-sub pointer-events-none"></i>
+                <input type="text" id="search-input" placeholder="搜索歌名、艺人或目录"
+                    class="w-full liquid-pill rounded-full pl-9 pr-11 py-1.5 text-xs ink-main placeholder:opacity-55 focus:outline-none focus:ring-2 focus:ring-white/60 transition">
+                <span id="shortcut-hint"
+                    class="hidden sm:inline-block absolute right-3 top-1.5 px-1.5 py-0.5 rounded bg-black/5 text-[9px] font-mono ink-sub pointer-events-none">⌘K</span>
+                <button id="btn-clear-search" onclick="clearSearch()"
+                    class="hidden absolute right-3 top-2 ink-sub hover:opacity-100">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
+        </div>
 
-            <!-- 子文件夹分类列表 -->
-            <div class="px-3 pt-2 flex-1 flex flex-col overflow-hidden">
-                <div
-                    class="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-500 flex items-center justify-between">
-                    <span>本地目录分类</span>
-                    <span id="saved-dot" class="hidden text-[9px] text-emerald-400">● 已记住</span>
-                </div>
-                <div id="sidebar-folders" class="flex-1 overflow-y-auto space-y-0.5 mt-1 pr-1">
-                    <div class="px-3 py-4 text-[11px] text-slate-600">暂未载入文件夹</div>
-                </div>
+        <!-- 右：恢复记忆 + 5 颗主题光球 + 动效开关 + 选目录 + 选单曲 + 桌面控制 -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button id="btn-restore-saved" onclick="restoreSavedLibrary()"
+                class="hidden px-3 py-1.5 rounded-full bg-emerald-500/85 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md transition active:scale-95">
+                <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                <span id="restore-label" class="max-w-[90px] truncate">恢复目录</span>
+            </button>
+
+            <!-- 5 颗主题氛围光球 -->
+            <div class="hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-full liquid-pill" title="切换液态玻璃主题">
+                <button onclick="setTheme(0)" data-theme="0"
+                    class="theme-orb theme-orb-active w-4 h-4 rounded-full bg-[radial-gradient(circle_at_30%_30%,#fef3c7,#38bdf8,#1d4ed8)]"></button>
+                <button onclick="setTheme(1)" data-theme="1"
+                    class="theme-orb w-4 h-4 rounded-full bg-[radial-gradient(circle_at_30%_30%,#fde68a,#fb7185,#be123c)]"></button>
+                <button onclick="setTheme(2)" data-theme="2"
+                    class="theme-orb w-4 h-4 rounded-full bg-[radial-gradient(circle_at_30%_30%,#d1fae5,#34d399,#047857)]"></button>
+                <button onclick="setTheme(3)" data-theme="3"
+                    class="theme-orb w-4 h-4 rounded-full bg-[radial-gradient(circle_at_30%_30%,#ede9fe,#a78bfa,#5b21b6)]"></button>
+                <button onclick="setTheme(4)" data-theme="4"
+                    class="theme-orb w-4 h-4 rounded-full bg-[radial-gradient(circle_at_30%_30%,#38bdf8,#0f172a,#020617)]"></button>
             </div>
 
-            <!-- 底部选目录操作 -->
-            <div class="p-3 border-t border-wave-border space-y-1.5">
-                <button onclick="openMusicDirectoryPicker()"
-                    class="w-full py-2.5 px-3 rounded-xl bg-white/[0.07] hover:bg-wave-purple/25 border border-white/10 hover:border-wave-purple/50 text-xs font-semibold text-white flex items-center justify-center gap-2 transition active:scale-95">
-                    <i data-lucide="folder-plus" class="w-4 h-4 text-wave-cyan"></i>
-                    <span>选择音乐文件夹</span>
+            <!-- 背景动效开关 -->
+            <button onclick="toggleBgAnim()" title="开启/减弱背景音律动画"
+                class="w-8 h-8 rounded-full liquid-pill hover:scale-105 flex items-center justify-center ink-main transition active:scale-90">
+                <span id="anim-icon-wrap"><i data-lucide="sun" class="w-4 h-4"></i></span>
+            </button>
+
+            <!-- 选择文件夹 -->
+            <button onclick="openMusicDirectoryPicker()" title="选择本地音乐文件夹"
+                class="h-8 px-3 rounded-full liquid-pill hover:scale-105 flex items-center gap-1.5 text-xs font-semibold ink-main transition active:scale-95">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">选目录</span>
+            </button>
+
+            <!-- Tauri / PakePlus 自定义桌面窗口按钮 -->
+            <div id="tauri-window-controls" class="hidden items-center gap-1 pl-2 border-l border-black/10">
+                <button onclick="tauriMinimize()" title="最小化"
+                    class="w-7 h-7 rounded-full liquid-pill flex items-center justify-center ink-main hover:scale-105 transition">
+                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
                 </button>
-                <button id="btn-forget" onclick="forgetSavedDirectory()"
-                    class="hidden w-full py-1 text-[11px] text-slate-500 hover:text-rose-400 transition">
-                    清除记忆目录
+                <button onclick="tauriToggleMaximize()" title="最大化/还原"
+                    class="w-7 h-7 rounded-full liquid-pill flex items-center justify-center ink-main hover:scale-105 transition">
+                    <i data-lucide="square" class="w-3 h-3"></i>
+                </button>
+                <button onclick="tauriClose()" title="关闭"
+                    class="w-7 h-7 rounded-full liquid-pill hover:bg-rose-500 hover:text-white flex items-center justify-center ink-main transition">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
                 </button>
             </div>
-        </aside>
+        </div>
+    </header>
 
-        <!-- 右侧主内容区 -->
-        <main class="flex-1 flex flex-col overflow-hidden bg-gradient-to-br from-[#121520] via-wave-bg to-wave-bg">
+    <!-- ======================== 中央 Bento 液态玻璃舞台 ======================== -->
+    <main
+        class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 py-3 flex flex-col justify-center overflow-y-auto lg:overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 h-full max-h-[600px]">
 
-            <!-- 顶部自定义标题栏（空白处支持 Tauri 拖动 + 双击最大化） -->
-            <header id="custom-titlebar" data-tauri-drag-region
-                ondblclick="if(!event.target.closest('button, input')) tauriToggleMaximize()"
-                class="h-14 px-5 lg:px-7 border-b border-wave-border flex items-center justify-between gap-4 flex-shrink-0">
-
-                <div class="flex items-center gap-3">
-                    <div class="relative w-60 sm:w-72">
-                        <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3.5 top-2.5 text-slate-400"></i>
-                        <input type="text" id="search-input" placeholder="搜索歌曲、艺人、目录..."
-                            class="w-full bg-white/[0.05] border border-wave-border rounded-full pl-9 pr-8 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-wave-purple/70 transition">
-                        <button id="btn-clear-search" onclick="clearSearch()"
-                            class="hidden absolute right-3 top-2 text-slate-400 hover:text-white">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
+            <!-- 左侧主播放器液态玻璃卡 -->
+            <section
+                class="lg:col-span-7 liquid-glass rounded-[28px] p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+                <!-- 顶部状态 & 封面 -->
+                <div class="flex items-start justify-between gap-4">
+                    <div class="flex items-center gap-2 text-xs ink-sub">
+                        <span id="hero-status-dot" class="w-2 h-2 rounded-full bg-current opacity-50"></span>
+                        <span id="hero-meta-top" class="font-mono tracking-wider">本地曲库 · 等待选择</span>
                     </div>
                 </div>
 
-                <!-- 中间自适应拖拽空白区 -->
-                <div data-tauri-drag-region class="flex-1 h-full"></div>
-
-                <div class="flex items-center gap-2">
-                    <!-- 浏览器重启后一键恢复按钮 -->
-                    <button id="btn-restore-saved" onclick="restoreSavedLibrary()"
-                        class="hidden px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                        <span id="restore-label" class="max-w-[120px] truncate">恢复上次目录</span>
-                    </button>
-
-                    <button onclick="fileInput.click()"
-                        class="px-3 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/10 border border-wave-border text-xs text-slate-300 flex items-center gap-1.5 transition">
-                        <i data-lucide="file-audio" class="w-3.5 h-3.5 text-wave-purple"></i>
-                        <span class="hidden sm:inline">选单曲</span>
-                    </button>
-
-                    <div id="lib-badge"
-                        class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-wave-border text-[11px] font-mono text-slate-400">
-                        <span class="w-1.5 h-1.5 rounded-full bg-wave-cyan"></span>
-                        <span id="lib-name-text" class="max-w-[120px] truncate">本地曲库</span>
-                    </div>
-
-                    <!-- Tauri / PakePlus 自定义桌面窗口控制按钮（仅在桌面端运行时显示） -->
-                    <div id="tauri-window-controls"
-                        class="hidden items-center gap-1 pl-2 ml-1 border-l border-wave-border">
-                        <button onclick="tauriMinimize()" title="最小化"
-                            class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
-                            <i data-lucide="minus" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="tauriToggleMaximize()" title="最大化 / 还原"
-                            class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition">
-                            <i data-lucide="square" class="w-3.5 h-3.5"></i>
-                        </button>
-                        <button onclick="tauriClose()" title="关闭"
-                            class="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-rose-600 flex items-center justify-center transition">
-                            <i data-lucide="x" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-            </header>
-
-            <!-- 主滚动区：顶部 Bento 双卡 + 底部曲目列表 -->
-            <div class="flex-1 overflow-y-auto p-5 lg:p-7 space-y-6">
-
-                <!-- 顶部 Bento 区域：1024px+ 即左右并排 -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-                    <!-- 左侧 Hero 主视觉大卡（内嵌方案 A 流体声波丝带 + 鼓点黑胶） -->
-                    <section id="hero-card"
-                        class="lg:col-span-8 relative rounded-2xl bg-wave-card border border-wave-border overflow-hidden p-5 sm:p-6 flex flex-col justify-between min-h-[260px] shadow-2xl">
-
-                        <canvas id="hero-visualizer"
-                            class="pointer-events-none absolute inset-0 w-full h-full z-0 opacity-90"></canvas>
+                <!-- 中央：大封面 + 歌名 + 进度 + 控制按钮 -->
+                <div class="my-auto py-4">
+                    <div class="flex items-center gap-5 mb-6">
+                        <!-- 液态玻璃渐变专辑封面 -->
                         <div
-                            class="pointer-events-none absolute inset-0 bg-gradient-to-r from-wave-bg/40 via-transparent to-wave-bg/60 z-0">
+                            class="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shadow-xl border border-white/50 flex-shrink-0 bg-gradient-to-br from-amber-200 via-rose-300 to-indigo-500 flex items-center justify-center">
+                            <img id="hero-art-img" src="" class="hidden w-full h-full object-cover">
+                            <i id="hero-art-fb" data-lucide="music" class="w-10 h-10 text-white/90"></i>
                         </div>
 
-                        <div class="relative z-10 flex items-center justify-between mb-3">
-                            <div class="flex items-center gap-2">
-                                <span id="hero-fmt-badge"
-                                    class="px-2 py-0.5 rounded-full bg-wave-cyan/15 border border-wave-cyan/30 text-[10px] font-mono text-wave-cyan">HI-FI
-                                    LOCAL</span>
-                                <span id="hero-folder-badge" class="text-[11px] font-mono text-slate-400">等待载入音乐</span>
-                            </div>
-                            <button onclick="toggleFullscreenStage()" title="展开全屏音律舞台"
-                                class="px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/15 border border-white/10 text-[11px] text-slate-300 flex items-center gap-1.5 transition">
-                                <i data-lucide="maximize-2" class="w-3 h-3 text-wave-cyan"></i>
-                                <span>全屏音律</span>
+                        <div class="min-w-0 flex-1">
+                            <h1 id="hero-title"
+                                class="text-2xl sm:text-4xl font-bold tracking-tight ink-main truncate mb-1.5">
+                                Glass Hours
+                            </h1>
+                            <p id="hero-sub" class="text-xs sm:text-sm ink-sub truncate mb-2">
+                                点击右上角「选目录」载入你的本地音乐文件夹
+                            </p>
+                            <div id="hero-count-info" class="text-[11px] font-mono ink-sub">0 首 · 未载入</div>
+                        </div>
+                    </div>
+
+                    <!-- 卡片内独立进度条 -->
+                    <div class="mb-5">
+                        <div class="flex justify-between text-[11px] font-mono ink-sub mb-1.5">
+                            <span id="hero-cur-time">00:00</span>
+                            <span id="hero-dur-time">00:00</span>
+                        </div>
+                        <input type="range" id="hero-progress-bar" value="0" min="0" max="100" step="0.1"
+                            class="liquid-slider w-full">
+                    </div>
+
+                    <!-- 主控制键 + 实时音律柱 -->
+                    <div class="flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-5">
+                            <button onclick="playPrev()" title="上一首"
+                                class="p-2 ink-main hover:scale-110 transition active:scale-90">
+                                <i data-lucide="rewind" class="w-6 h-6 fill-current"></i>
+                            </button>
+                            <button onclick="togglePlay()" title="播放/暂停"
+                                class="w-12 h-12 rounded-full bg-white/55 hover:bg-white/75 border border-white/70 flex items-center justify-center ink-main shadow-lg transition hover:scale-105 active:scale-95">
+                                <span id="hero-play-icon"><i data-lucide="play"
+                                        class="w-6 h-6 fill-current ml-0.5"></i></span>
+                            </button>
+                            <button onclick="playNext()" title="下一首"
+                                class="p-2 ink-main hover:scale-110 transition active:scale-90">
+                                <i data-lucide="fast-forward" class="w-6 h-6 fill-current"></i>
+                            </button>
+                            <button onclick="toggleFavoriteCurrent()" title="收藏"
+                                class="p-2 ink-sub hover:text-rose-500 transition">
+                                <span id="hero-fav-icon"><i data-lucide="heart" class="w-5 h-5"></i></span>
                             </button>
                         </div>
 
-                        <div class="relative z-10 flex flex-col sm:flex-row items-center gap-6 my-2">
-                            <div id="hero-vinyl-wrap"
-                                class="relative w-36 h-36 sm:w-40 sm:h-40 flex-shrink-0 flex items-center justify-center transition-transform duration-75 will-change-transform">
-                                <div id="hero-bass-glow"
-                                    class="absolute -inset-3 rounded-full bg-gradient-to-tr from-wave-purple/40 to-wave-cyan/30 blur-xl opacity-30">
-                                </div>
-                                <div id="hero-vinyl-disc"
-                                    class="vinyl-spin vinyl-paused relative w-full h-full rounded-full bg-[radial-gradient(circle,#26262e_0%,#0b0c10_62%,#1b1d26_64%,#090a0e_100%)] border-2 border-white/15 shadow-2xl flex items-center justify-center">
-                                    <div class="absolute inset-3 rounded-full border border-white/[0.06]"></div>
-                                    <div class="absolute inset-6 rounded-full border border-white/[0.06]"></div>
-                                    <div
-                                        class="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-black bg-slate-900 flex items-center justify-center relative">
-                                        <img id="hero-cover" src="" class="hidden w-full h-full object-cover">
-                                        <i id="hero-cover-fb" data-lucide="disc-3" class="w-8 h-8 text-wave-purple"></i>
-                                        <div class="absolute w-3 h-3 rounded-full bg-[#0b0c10] border border-white/25">
-                                        </div>
-                                    </div>
-                                </div>
-                                <div id="hero-tonearm"
-                                    class="origin-top-right transition-transform duration-500 -rotate-12 absolute -top-1 -right-2 w-1.5 h-16 bg-gradient-to-b from-slate-300 to-slate-500 rounded-full shadow-lg">
-                                    <div
-                                        class="w-3.5 h-3.5 rounded-full bg-wave-cyan border-2 border-slate-900 -ml-1 -mt-1">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="flex-1 min-w-0 text-center sm:text-left">
-                                <div class="text-[10px] font-mono tracking-[0.2em] uppercase text-wave-purple mb-1">NOW
-                                    PLAYING</div>
-                                <h1 id="hero-title"
-                                    class="text-2xl sm:text-3xl font-black tracking-tight text-white truncate mb-1.5">
-                                    选择文件夹开始聆听
-                                </h1>
-                                <p id="hero-artist" class="text-xs sm:text-sm text-slate-400 truncate mb-4">
-                                    支持 MP3 / FLAC / WAV / M4A · 实时声波丝带律动
-                                </p>
-
-                                <div class="flex items-center justify-center sm:justify-start gap-3">
-                                    <button onclick="playPrev()"
-                                        class="p-2 rounded-full bg-white/[0.06] hover:bg-white/15 text-slate-200 transition active:scale-90">
-                                        <i data-lucide="skip-back" class="w-4 h-4 fill-current"></i>
-                                    </button>
-                                    <button onclick="togglePlay()"
-                                        class="w-10 h-10 rounded-full bg-gradient-to-tr from-wave-purple to-wave-cyan text-slate-950 flex items-center justify-center shadow-lg shadow-wave-purple/30 hover:scale-105 active:scale-95 transition">
-                                        <span id="hero-play-icon"><i data-lucide="play"
-                                                class="w-4 h-4 fill-current ml-0.5"></i></span>
-                                    </button>
-                                    <button onclick="playNext()"
-                                        class="p-2 rounded-full bg-white/[0.06] hover:bg-white/15 text-slate-200 transition active:scale-90">
-                                        <i data-lucide="skip-forward" class="w-4 h-4 fill-current"></i>
-                                    </button>
-                                    <button onclick="toggleFavoriteCurrent()"
-                                        class="p-2 rounded-full bg-white/[0.06] hover:bg-white/15 text-slate-300 hover:text-rose-400 transition ml-1">
-                                        <span id="hero-fav-icon"><i data-lucide="heart" class="w-4 h-4"></i></span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <!-- 右侧 4 格：播放队列卡片 -->
-                    <section
-                        class="lg:col-span-4 rounded-2xl bg-wave-card border border-wave-border p-4 flex flex-col justify-between min-h-[260px]">
-                        <div>
-                            <div class="flex items-center justify-between mb-3">
-                                <div class="flex items-center gap-2">
-                                    <i data-lucide="list-music" class="w-4 h-4 text-wave-cyan"></i>
-                                    <span class="text-xs font-bold text-white">接下来播放</span>
-                                    <span id="queue-count"
-                                        class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-slate-400">0</span>
-                                </div>
-                                <button onclick="playAllRandom()"
-                                    class="text-[11px] text-slate-400 hover:text-wave-cyan transition">换一批</button>
-                            </div>
-
-                            <div id="queue-list" class="space-y-2">
-                                <div class="py-10 text-center text-xs text-slate-500">队列暂无待播曲目</div>
-                            </div>
-                        </div>
-
-                        <div class="mt-3 pt-3 border-t border-wave-border flex items-center justify-between">
-                            <div>
-                                <div class="text-xs font-semibold text-white">流体声波律动</div>
-                                <div class="text-[10px] text-slate-500">实时解析低/中/高频驱动动画</div>
-                            </div>
-                            <button id="btn-toggle-viz" onclick="toggleVisualizer()"
-                                class="w-10 h-5 rounded-full bg-wave-cyan/80 p-0.5 transition-colors flex items-center justify-end">
-                                <span class="w-4 h-4 rounded-full bg-white shadow"></span>
-                            </button>
-                        </div>
-                    </section>
+                        <canvas id="hero-bars-canvas" width="140" height="40" class="opacity-85"></canvas>
+                    </div>
                 </div>
+            </section>
 
-                <!-- 下方：本地曲库明细表 -->
-                <section class="space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2.5">
-                                <h2 id="list-section-title" class="text-lg font-bold text-white">本地音乐曲库</h2>
-                                <span
-                                    class="text-[10px] font-mono px-2 py-0.5 rounded bg-wave-purple/20 text-wave-purple border border-wave-purple/30">LIVE
-                                    AUDIO</span>
-                            </div>
-                            <p id="list-section-sub" class="text-xs text-slate-500 mt-0.5">点击左下角按钮选择本地音乐目录</p>
-                        </div>
+            <!-- 右侧两张叠加液态玻璃卡 -->
+            <div class="lg:col-span-5 flex flex-col gap-5 h-full min-h-0">
 
+                <!-- 右上：播放列表卡片（全部 / 喜欢） -->
+                <section class="flex-1 liquid-glass rounded-[28px] p-5 flex flex-col min-h-[220px] overflow-hidden">
+                    <div class="flex items-center justify-between mb-3 flex-shrink-0">
                         <div class="flex items-center gap-2">
-                            <button onclick="playFirstInView()"
-                                class="px-4 py-2 rounded-full bg-wave-purple hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-wave-purple/25 transition active:scale-95">
-                                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
-                                <span>全部播放</span>
-                            </button>
-                            <button onclick="playAllRandom()"
-                                class="px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/10 border border-wave-border text-xs font-medium text-slate-200 flex items-center gap-1.5 transition active:scale-95">
-                                <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
-                                <span>随机</span>
-                            </button>
-                            <button onclick="toggleSortOrder()"
-                                class="px-3.5 py-2 rounded-full bg-white/[0.06] hover:bg-white/10 border border-wave-border text-xs font-medium text-slate-200 flex items-center gap-1.5 transition active:scale-95">
-                                <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
-                                <span id="sort-label">默认排序</span>
-                            </button>
+                            <span class="text-sm font-bold ink-main">播放列表</span>
+                            <div class="flex items-center gap-1 ml-1">
+                                <button id="tab-all" onclick="setListTab('ALL')"
+                                    class="px-2.5 py-0.5 rounded-full text-[10px] bg-white/50 ink-main font-semibold shadow-sm transition">全部</button>
+                                <button id="tab-fav" onclick="setListTab('FAV')"
+                                    class="px-2.5 py-0.5 rounded-full text-[10px] ink-sub hover:opacity-100 transition">喜欢</button>
+                            </div>
                         </div>
+                        <span id="list-summary" class="text-[11px] font-mono ink-sub">0 首</span>
                     </div>
 
-                    <div class="rounded-2xl bg-wave-card/60 border border-wave-border overflow-hidden">
+                    <div id="track-list-container" class="flex-1 overflow-y-auto space-y-1.5 pr-1">
                         <div
-                            class="grid grid-cols-12 gap-3 px-4 py-2.5 border-b border-wave-border text-[11px] font-mono text-slate-500">
-                            <div class="col-span-1 text-center">#</div>
-                            <div class="col-span-6 sm:col-span-5">歌曲标题</div>
-                            <div class="col-span-4 sm:col-span-3">艺人 / 目录</div>
-                            <div class="hidden sm:block sm:col-span-2 text-right">体积</div>
-                            <div class="col-span-1 text-right">操作</div>
-                        </div>
-
-                        <div id="track-table-body" class="divide-y divide-white/[0.04]">
-                            <div class="py-16 text-center text-xs text-slate-500">
-                                还没有音乐，请点击左侧「选择音乐文件夹」或直接拖入音频文件
-                            </div>
+                            class="h-full flex flex-col items-center justify-center text-center text-xs ink-sub gap-2 py-6">
+                            <i data-lucide="disc-3" class="w-7 h-7 opacity-50"></i>
+                            <span>暂无歌曲，点右上角「选目录」或直接拖入音频</span>
                         </div>
                     </div>
                 </section>
-            </div>
-        </main>
-    </div>
 
-    <!-- ======================== 底部常驻播放控制坞 ======================== -->
-    <footer
-        class="h-20 bg-wave-sidebar/95 backdrop-blur-2xl border-t border-wave-border px-4 sm:px-6 flex items-center justify-between gap-4 flex-shrink-0 z-30">
-        <div class="flex items-center gap-3 w-1/4 min-w-[170px]">
-            <div onclick="toggleFullscreenStage()" title="展开全屏音律"
-                class="w-12 h-12 rounded-xl bg-slate-900 border border-white/10 overflow-hidden flex-shrink-0 flex items-center justify-center cursor-pointer group relative">
-                <img id="dock-cover" src="" class="hidden w-full h-full object-cover">
-                <i id="dock-cover-fb" data-lucide="disc-3" class="w-6 h-6 text-wave-purple"></i>
+                <!-- 右下：收听数据 + 12段频谱 + Tint 玻璃通透度调节 -->
+                <section class="liquid-glass rounded-[28px] p-5 flex flex-col justify-between gap-3 flex-shrink-0">
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <div class="text-xl font-bold font-mono ink-main"><span id="stat-mins">0</span><span
+                                    class="text-xs font-sans font-normal ink-sub ml-0.5">分</span></div>
+                            <div class="text-[11px] ink-sub">今日聆听</div>
+                        </div>
+                        <div>
+                            <div id="stat-total" class="text-xl font-bold font-mono ink-main">0</div>
+                            <div class="text-[11px] ink-sub">曲库总数</div>
+                        </div>
+                        <div>
+                            <div id="stat-favs" class="text-xl font-bold font-mono ink-main">0</div>
+                            <div class="text-[11px] ink-sub">收藏歌曲</div>
+                        </div>
+                    </div>
+
+                    <!-- 12 柱实时频谱 -->
+                    <canvas id="stats-bars-canvas" width="360" height="36" class="w-full h-9"></canvas>
+
+                    <!-- 液态玻璃 Tint 通透度滑块（致敬设计图） -->
+                    <div class="flex items-center gap-3 pt-1 border-t border-black/5">
+                        <span class="text-xs font-semibold ink-main">Tint</span>
+                        <input type="range" id="tint-slider" min="15" max="80" value="42" style="--progress: 42%;"
+                            class="liquid-slider flex-1">
+                        <span id="tint-val" class="text-xs font-mono ink-sub w-9 text-right">42%</span>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- ======================== 底部悬浮液态玻璃控制条 ======================== -->
+    <footer class="relative z-20 w-full max-w-6xl mx-auto px-5 sm:px-8 pb-4 pt-1 flex-shrink-0">
+        <div class="liquid-pill rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+
+            <!-- 左：迷你封面 + 歌名 -->
+            <div class="flex items-center gap-3 w-1/4 min-w-[140px]">
                 <div
-                    class="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
-                    <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-white"></i>
+                    class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-200 via-rose-300 to-indigo-500 border border-white/50 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <img id="dock-cover" src="" class="hidden w-full h-full object-cover">
+                    <i id="dock-cover-fb" data-lucide="music" class="w-4 h-4 text-white"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <div id="dock-title" class="text-xs font-bold ink-main truncate">未在播放</div>
+                    <div id="dock-artist" class="text-[11px] ink-sub truncate">Liquid Glass</div>
                 </div>
             </div>
-            <div class="min-w-0 flex-1">
-                <div id="dock-title" class="text-xs sm:text-sm font-semibold text-white truncate">未在播放</div>
-                <div id="dock-artist" class="text-[11px] text-slate-400 truncate mt-0.5">-</div>
-            </div>
-            <button onclick="toggleFavoriteCurrent()"
-                class="p-1.5 text-slate-400 hover:text-rose-400 transition hidden sm:block">
-                <span id="dock-fav-icon"><i data-lucide="heart" class="w-4 h-4"></i></span>
-            </button>
-        </div>
 
-        <div class="flex-1 max-w-xl flex flex-col items-center gap-1.5">
-            <div class="flex items-center gap-4">
-                <button onclick="cyclePlayMode()" title="切换循环模式"
-                    class="p-1.5 text-slate-400 hover:text-white transition">
-                    <span id="mode-icon-wrap"><i data-lucide="repeat" class="w-4 h-4"></i></span>
-                </button>
-                <button onclick="playPrev()" class="p-1.5 text-slate-200 hover:text-white transition active:scale-90">
-                    <i data-lucide="skip-back" class="w-4 h-4 fill-current"></i>
-                </button>
-                <button onclick="togglePlay()"
-                    class="w-9 h-9 rounded-full bg-gradient-to-tr from-wave-purple to-wave-cyan text-slate-950 flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition">
-                    <span id="dock-play-icon"><i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i></span>
-                </button>
-                <button onclick="playNext()" class="p-1.5 text-slate-200 hover:text-white transition active:scale-90">
-                    <i data-lucide="skip-forward" class="w-4 h-4 fill-current"></i>
-                </button>
-                <button onclick="toggleFullscreenStage()" title="全屏音律舞台"
-                    class="p-1.5 text-slate-400 hover:text-wave-cyan transition">
-                    <i data-lucide="sparkles" class="w-4 h-4"></i>
-                </button>
+            <!-- 中：播放控制 + 进度条 -->
+            <div class="flex-1 flex items-center gap-3 sm:gap-4">
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button onclick="playPrev()" class="p-1 ink-main hover:scale-110 transition">
+                        <i data-lucide="skip-back" class="w-4 h-4 fill-current"></i>
+                    </button>
+                    <button onclick="togglePlay()"
+                        class="w-8 h-8 rounded-full bg-white/60 hover:bg-white/80 border border-white/70 flex items-center justify-center ink-main shadow transition active:scale-95">
+                        <span id="dock-play-icon"><i data-lucide="play"
+                                class="w-3.5 h-3.5 fill-current ml-0.5"></i></span>
+                    </button>
+                    <button onclick="playNext()" class="p-1 ink-main hover:scale-110 transition">
+                        <i data-lucide="skip-forward" class="w-4 h-4 fill-current"></i>
+                    </button>
+                </div>
+
+                <div class="flex-1 hidden sm:flex items-center gap-2.5 text-[11px] font-mono ink-sub">
+                    <span id="current-time" class="w-10 text-right">00:00</span>
+                    <input type="range" id="progress-bar" value="0" min="0" max="100" step="0.1"
+                        class="liquid-slider flex-1">
+                    <span id="duration-time" class="w-10">00:00</span>
+                </div>
             </div>
 
-            <div class="w-full flex items-center gap-2.5 text-[10px] font-mono text-slate-400">
-                <span id="current-time" class="w-9 text-right">00:00</span>
-                <input type="range" id="progress-bar" value="0" min="0" max="100" step="0.1" class="wave-slider flex-1">
-                <span id="duration-time" class="w-9">00:00</span>
-            </div>
-        </div>
-
-        <div class="w-1/4 min-w-[140px] flex items-center justify-end gap-3">
-            <span id="dock-ext"
-                class="hidden md:inline-block px-2 py-0.5 rounded bg-wave-cyan/10 border border-wave-cyan/25 text-[10px] font-mono text-wave-cyan">AUDIO</span>
-            <div class="flex items-center gap-1.5">
-                <button onclick="toggleMute()" class="text-slate-300 hover:text-white transition">
-                    <span id="volume-icon-wrap"><i data-lucide="volume-2" class="w-4 h-4"></i></span>
+            <!-- 右：循环模式 + 音量 + 选单曲 + 清记忆 -->
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button onclick="cyclePlayMode()" title="循环模式" class="p-1.5 ink-main hover:opacity-70 transition">
+                    <span id="mode-icon-wrap"><i data-lucide="repeat" class="w-3.5 h-3.5"></i></span>
                 </button>
-                <input type="range" id="volume-bar" min="0" max="1" step="0.05" value="0.9" style="--progress: 90%;"
-                    class="wave-slider vol-slider w-16 sm:w-20">
+                <div class="hidden sm:flex items-center gap-1.5">
+                    <button onclick="toggleMute()" class="ink-main hover:opacity-70 transition">
+                        <span id="volume-icon-wrap"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i></span>
+                    </button>
+                    <input type="range" id="volume-bar" min="0" max="1" step="0.05" value="0.9" style="--progress: 90%;"
+                        class="liquid-slider w-16">
+                </div>
+                <button onclick="fileInput.click()" title="选单个音频" class="p-1.5 ink-sub hover:opacity-100 transition">
+                    <i data-lucide="file-audio" class="w-3.5 h-3.5"></i>
+                </button>
+                <button id="btn-forget" onclick="forgetSavedDirectory()" title="清除目录记忆"
+                    class="hidden p-1.5 ink-sub hover:text-rose-600 transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
             </div>
         </div>
     </footer>
 
-    <!-- ======================== 全屏方案 A 音律舞台浮层 ======================== -->
-    <div id="fullscreen-stage"
-        class="hidden opacity-0 fixed inset-0 z-50 bg-[#07080d] flex flex-col justify-between p-6 sm:p-10 transition-opacity duration-300 overflow-hidden">
-        <canvas id="fs-visualizer" class="pointer-events-none absolute inset-0 w-full h-full z-0"></canvas>
-
-        <div class="relative z-10 flex items-center justify-between">
-            <button onclick="toggleFullscreenStage()"
-                class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-xs font-medium flex items-center gap-2 transition">
-                <i data-lucide="chevron-down" class="w-4 h-4"></i>
-                <span>返回音乐库</span>
-            </button>
-            <span class="text-xs font-mono text-slate-400 tracking-widest uppercase">RESONANCE · FLUID SPECTRUM</span>
-        </div>
-
-        <div class="relative z-10 flex-1 flex flex-col items-center justify-center gap-6">
-            <div id="fs-vinyl-wrap"
-                class="relative w-52 h-52 sm:w-64 sm:h-64 flex items-center justify-center transition-transform duration-75 will-change-transform">
-                <div id="fs-bass-glow"
-                    class="absolute -inset-6 rounded-full bg-gradient-to-tr from-wave-purple/45 to-wave-cyan/35 blur-3xl opacity-35">
-                </div>
-                <div id="fs-vinyl-disc"
-                    class="vinyl-spin vinyl-paused relative w-full h-full rounded-full bg-[radial-gradient(circle,#26262e_0%,#0b0c10_62%,#1b1d26_64%,#090a0e_100%)] border-2 border-white/15 shadow-2xl flex items-center justify-center">
-                    <div
-                        class="w-24 h-24 sm:w-32 sm:h-32 rounded-full overflow-hidden border-2 border-black bg-slate-900 flex items-center justify-center relative">
-                        <img id="fs-cover" src="" class="hidden w-full h-full object-cover">
-                        <i id="fs-cover-fb" data-lucide="disc-3" class="w-12 h-12 text-wave-purple"></i>
-                        <div class="absolute w-4 h-4 rounded-full bg-[#07080d] border border-white/25"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="text-center max-w-lg px-4">
-                <h2 id="fs-title" class="text-2xl sm:text-3xl font-black text-white truncate mb-1.5">未在播放</h2>
-                <p id="fs-artist" class="text-sm text-slate-400">-</p>
-            </div>
-        </div>
-
-        <div class="relative z-10 text-center text-xs font-mono text-slate-500">
-            [Space] 播放/暂停 · [← / →] 切歌 · [Esc] 返回
-        </div>
-    </div>
-
     <!-- ======================== 扫描进度弹窗 ======================== -->
     <div id="scan-loading-modal"
-        class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-md rounded-2xl bg-wave-card border border-white/15 p-6 shadow-2xl">
+        class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="w-full max-w-md liquid-glass rounded-3xl p-6">
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2.5">
-                    <div
-                        class="w-8 h-8 rounded-full bg-wave-purple/20 border border-wave-purple/40 flex items-center justify-center text-wave-cyan">
-                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
-                    </div>
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin ink-main"></i>
                     <div>
-                        <h3 class="text-sm font-bold text-white">正在扫描音乐文件夹</h3>
-                        <p id="scan-status-text" class="text-[11px] text-slate-400 truncate max-w-[230px]">准备扫描...</p>
+                        <h3 class="text-sm font-bold ink-main">正在载入本地音乐</h3>
+                        <p id="scan-status-text" class="text-[11px] ink-sub truncate max-w-[230px]">准备扫描...</p>
                     </div>
                 </div>
-                <span id="scan-percent-text" class="text-sm font-mono font-bold text-wave-cyan">0%</span>
+                <span id="scan-percent-text" class="text-sm font-mono font-bold ink-main">0%</span>
             </div>
-            <div class="w-full h-2.5 bg-white/10 rounded-full overflow-hidden mb-3 relative">
+            <div class="w-full h-2 bg-black/10 rounded-full overflow-hidden mb-3 relative">
                 <div id="scan-progress-fill"
-                    class="h-full w-0 bg-gradient-to-r from-wave-purple to-wave-cyan rounded-full transition-all duration-200 relative overflow-hidden progress-shimmer">
+                    class="h-full w-0 bg-white rounded-full transition-all duration-200 relative overflow-hidden progress-shimmer">
                 </div>
             </div>
-            <div class="flex items-center justify-between text-xs text-slate-400 font-mono">
+            <div class="flex items-center justify-between text-xs ink-sub font-mono">
                 <span id="scan-count-text">已发现 0 首歌曲</span>
-                <button onclick="abortScan()"
-                    class="text-xs font-sans text-slate-300 hover:text-white underline">取消</button>
+                <button onclick="abortScan()" class="text-xs font-sans ink-main underline">取消</button>
             </div>
         </div>
     </div>
@@ -597,7 +489,6 @@
             return null;
         }
 
-        // 在 PakePlus 中检测到 Tauri 全局对象时显示自定义窗口按钮
         (function initTauriControls() {
             const winControls = document.getElementById('tauri-window-controls');
             if (window.__TAURI__) {
@@ -608,22 +499,16 @@
 
         async function tauriMinimize() {
             const win = getTauriAppWindow();
-            if (win) {
-                try { await win.minimize(); } catch (e) { console.warn(e); }
-            }
+            if (win) try { await win.minimize(); } catch (e) { }
         }
-
         async function tauriToggleMaximize() {
             const win = getTauriAppWindow();
-            if (win) {
-                try { await win.toggleMaximize(); } catch (e) { console.warn(e); }
-            }
+            if (win) try { await win.toggleMaximize(); } catch (e) { }
         }
-
         async function tauriClose() {
             const win = getTauriAppWindow();
             if (win) {
-                try { await win.close(); return; } catch (e) { console.warn(e); }
+                try { await win.close(); return; } catch (e) { }
             }
             window.close();
         }
@@ -631,12 +516,51 @@
         const AUDIO_EXTS = ['.mp3', '.flac', '.wav', '.m4a', '.aac', '.ogg', '.opus'];
         function isAudioFileName(name) {
             const dot = name.lastIndexOf('.');
-            if (dot === -1) return false;
-            return AUDIO_EXTS.includes(name.slice(dot).toLowerCase());
+            return dot !== -1 && AUDIO_EXTS.includes(name.slice(dot).toLowerCase());
         }
 
+        // ======================== 5 套 Liquid Glass 丝绸背景主题 ========================
+        const THEMES = [
+            // 0: 晴空蔚蓝 (致敬设计图)
+            { dark: false, top: '#e9dec8', mid: '#7dd3fc', bot: '#0369a1', deep: '#0c4a6e', silk: 'rgba(255,255,255,0.45)' },
+            // 1: 日落蜜桃
+            { dark: false, top: '#fde68a', mid: '#fda4af', bot: '#e11d48', deep: '#881337', silk: 'rgba(255,255,255,0.42)' },
+            // 2: 极光薄荷
+            { dark: false, top: '#ecfdf5', mid: '#6ee7b7', bot: '#059669', deep: '#064e3b', silk: 'rgba(255,255,255,0.42)' },
+            // 3: 暮光紫罗兰
+            { dark: false, top: '#f5f3ff', mid: '#c4b5fd', bot: '#7c3aed', deep: '#4c1d95', silk: 'rgba(255,255,255,0.40)' },
+            // 4: 深海夜色 (深色模式)
+            { dark: true, top: '#0f172a', mid: '#1e3a8a', bot: '#0284c7', deep: '#020617', silk: 'rgba(125,211,252,0.22)' }
+        ];
+        let currentThemeIdx = parseInt(localStorage.getItem('liquid_theme') || '0', 10) % THEMES.length;
+
+        function setTheme(idx) {
+            currentThemeIdx = idx;
+            localStorage.setItem('liquid_theme', String(idx));
+            const th = THEMES[idx];
+            document.body.classList.toggle('theme-dark', th.dark);
+            applyTint(tintSlider.value);
+            document.querySelectorAll('.theme-orb').forEach(btn => {
+                btn.classList.toggle('theme-orb-active', Number(btn.dataset.theme) === idx);
+            });
+        }
+
+        // 实时调节玻璃通透度 (Tint)
+        const tintSlider = document.getElementById('tint-slider');
+        const tintVal = document.getElementById('tint-val');
+        function applyTint(val) {
+            const pct = Number(val);
+            const isDark = THEMES[currentThemeIdx].dark;
+            const alpha = (pct / 100).toFixed(2);
+            document.documentElement.style.setProperty('--glass-bg', isDark ? `rgba(18, 22, 34, ${alpha})` : `rgba(255, 255, 255, ${alpha})`);
+            tintSlider.style.setProperty('--progress', `${((pct - 15) / (80 - 15)) * 100}%`);
+            tintVal.textContent = `${pct}%`;
+        }
+        tintSlider.addEventListener('input', (e) => applyTint(e.target.value));
+        setTheme(currentThemeIdx);
+
         // ======================== IndexedDB 目录持久化 ========================
-        const DB_NAME = 'ResonanceLocalDB';
+        const DB_NAME = 'LiquidMusicDB';
         const STORE_NAME = 'library';
 
         function openDB() {
@@ -682,17 +606,18 @@
 
         // ======================== 全局状态 ========================
         let tracks = [];
-        let favorites = new Set(JSON.parse(localStorage.getItem('res_favs') || '[]'));
-        let recentList = JSON.parse(localStorage.getItem('res_recent') || '[]');
+        let favorites = new Set(JSON.parse(localStorage.getItem('liquid_favs') || '[]'));
         let currentTrackIndex = -1;
-        let currentFilter = 'ALL';
-        let sortMode = 0;
+        let listTab = 'ALL';
         let playMode = 0;
-        let vizEnabled = true;
-        let fullscreenStageOpen = false;
+        let bgAnimEnabled = true;
         let lastVolume = 0.9;
         let scanAborted = false;
         let folderCovers = new Map();
+
+        const todayKey = 'liquid_mins_' + new Date().toISOString().slice(0, 10);
+        let listenSeconds = parseInt(localStorage.getItem(todayKey) || '0', 10);
+        document.getElementById('stat-mins').textContent = Math.floor(listenSeconds / 60);
 
         const audioPlayer = document.getElementById('audio-player');
         audioPlayer.volume = 0.9;
@@ -701,10 +626,10 @@
         const fileInput = document.getElementById('fileInput');
         const searchInput = document.getElementById('search-input');
         const btnClearSearch = document.getElementById('btn-clear-search');
+        const shortcutHint = document.getElementById('shortcut-hint');
         const btnRestoreSaved = document.getElementById('btn-restore-saved');
         const restoreLabel = document.getElementById('restore-label');
         const btnForget = document.getElementById('btn-forget');
-        const savedDot = document.getElementById('saved-dot');
 
         const scanLoadingModal = document.getElementById('scan-loading-modal');
         const scanStatusText = document.getElementById('scan-status-text');
@@ -713,16 +638,17 @@
         const scanCountText = document.getElementById('scan-count-text');
 
         const progressBar = document.getElementById('progress-bar');
+        const heroProgressBar = document.getElementById('hero-progress-bar');
         const volumeBar = document.getElementById('volume-bar');
         const currentTimeEl = document.getElementById('current-time');
         const durationTimeEl = document.getElementById('duration-time');
 
-        const heroCard = document.getElementById('hero-card');
-        const heroCanvas = document.getElementById('hero-visualizer');
-        const heroCtx = heroCanvas.getContext('2d');
-        const fsStage = document.getElementById('fullscreen-stage');
-        const fsCanvas = document.getElementById('fs-visualizer');
-        const fsCtx = fsCanvas.getContext('2d');
+        const bgCanvas = document.getElementById('liquid-bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        const heroBarsCanvas = document.getElementById('hero-bars-canvas');
+        const heroBarsCtx = heroBarsCanvas.getContext('2d');
+        const statsBarsCanvas = document.getElementById('stats-bars-canvas');
+        const statsBarsCtx = statsBarsCanvas.getContext('2d');
 
         function setWrapIcon(id, iconName, cls = 'w-4 h-4') {
             const el = document.getElementById(id);
@@ -731,42 +657,20 @@
             lucide.createIcons();
         }
 
-        // ======================== 方案 A 流体声波丝带 + 星尘粒子引擎 ========================
+        // ======================== 流动丝绸背景 + 音律频谱引擎 ========================
         let audioCtx = null;
         let analyser = null;
         let freqData = null;
         let animTime = 0;
-        let smoothBass = 0, smoothMids = 0, smoothHighs = 0;
+        let smoothBass = 0, smoothMids = 0;
 
-        const particles = Array.from({ length: 65 }, () => createParticle(true));
-        function createParticle(rand = false) {
-            return {
-                x: Math.random(),
-                y: Math.random(),
-                vx: (Math.random() - 0.5) * 0.0008,
-                vy: -0.0004 - Math.random() * 0.001,
-                size: 1 + Math.random() * 2,
-                alpha: rand ? Math.random() * 0.7 : 0.8,
-                color: Math.random() > 0.5 ? '#2dd4bf' : '#a78bfa'
-            };
+        function resizeBgCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            bgCanvas.width = Math.floor(window.innerWidth * dpr);
+            bgCanvas.height = Math.floor(window.innerHeight * dpr);
         }
-
-        const ribbons = [
-            { color: 'rgba(139, 92, 246, 0.55)', glow: 'rgba(139, 92, 246, 0.16)', freq: 0.0045, speed: 1.1, amp: 1.0, off: 0 },
-            { color: 'rgba(45, 212, 191, 0.50)', glow: 'rgba(45, 212, 191, 0.14)', freq: 0.0062, speed: 1.45, amp: 0.85, off: 2.1 },
-            { color: 'rgba(56, 189, 248, 0.38)', glow: 'rgba(56, 189, 248, 0.10)', freq: 0.0033, speed: 0.85, amp: 1.15, off: 4.0 }
-        ];
-
-        function syncCanvasSize(canvas, el) {
-            const w = el.clientWidth || window.innerWidth;
-            const h = el.clientHeight || window.innerHeight;
-            if (canvas.width !== w || canvas.height !== h) {
-                canvas.width = w;
-                canvas.height = h;
-            }
-        }
-        new ResizeObserver(() => syncCanvasSize(heroCanvas, heroCard)).observe(heroCard);
-        window.addEventListener('resize', () => syncCanvasSize(fsCanvas, fsStage));
+        resizeBgCanvas();
+        window.addEventListener('resize', resizeBgCanvas);
 
         function initAudioAnalyser() {
             if (audioCtx) {
@@ -778,122 +682,109 @@
                 audioCtx = new AC();
                 const src = audioCtx.createMediaElementSource(audioPlayer);
                 analyser = audioCtx.createAnalyser();
-                analyser.fftSize = 256;
-                analyser.smoothingTimeConstant = 0.82;
+                analyser.fftSize = 128;
+                analyser.smoothingTimeConstant = 0.8;
                 src.connect(analyser);
                 analyser.connect(audioCtx.destination);
                 freqData = new Uint8Array(analyser.frequencyBinCount);
             } catch (e) { }
         }
 
-        function drawWaveFrame(ctx, w, h, isPlaying) {
-            ctx.clearRect(0, 0, w, h);
-            if (!vizEnabled) return;
-
-            const cy = h * 0.54;
-            const baseAmp = isPlaying ? (14 + smoothMids * (h * 0.24) + smoothBass * 24) : 8;
-
-            ctx.save();
-            ctx.globalCompositeOperation = 'lighter';
-
-            ribbons.forEach((rb, idx) => {
-                const pts = [];
-                const step = Math.max(12, Math.floor(w / 60));
-                for (let x = 0; x <= w + step; x += step) {
-                    const env = Math.sin((x / w) * Math.PI);
-                    const w1 = Math.sin(x * rb.freq + animTime * rb.speed + rb.off);
-                    const w2 = Math.cos(x * rb.freq * 1.7 - animTime * rb.speed * 0.7 + idx);
-                    const y = cy + (w1 * 0.65 + w2 * 0.35) * baseAmp * rb.amp * (0.3 + env * 0.7);
-                    pts.push({ x, y });
-                }
-                ctx.beginPath();
-                ctx.moveTo(pts[0].x, pts[0].y);
-                for (let i = 1; i < pts.length - 1; i++) {
-                    const xc = (pts[i].x + pts[i + 1].x) / 2;
-                    const yc = (pts[i].y + pts[i + 1].y) / 2;
-                    ctx.quadraticCurveTo(pts[i].x, pts[i].y, xc, yc);
-                }
-                ctx.strokeStyle = rb.glow;
-                ctx.lineWidth = 9 + smoothBass * 10;
-                ctx.stroke();
-                ctx.strokeStyle = rb.color;
-                ctx.lineWidth = 1.8;
-                ctx.stroke();
-            });
-
-            particles.forEach((p, i) => {
-                const boost = isPlaying ? (1 + smoothHighs * 6 + smoothBass * 2) : 0.4;
-                p.x += p.vx * boost;
-                p.y += p.vy * boost;
-                if (p.y < -0.05 || p.x < -0.05 || p.x > 1.05) {
-                    particles[i] = createParticle(false);
-                    particles[i].y = 1.02;
-                }
-                ctx.beginPath();
-                ctx.arc(p.x * w, p.y * h, p.size * (1 + smoothHighs * 0.7), 0, Math.PI * 2);
-                ctx.fillStyle = p.color;
-                ctx.globalAlpha = Math.min(1, p.alpha * (isPlaying ? (0.4 + smoothHighs * 0.8) : 0.25));
-                ctx.fill();
-            });
-
-            ctx.restore();
+        function toggleBgAnim() {
+            bgAnimEnabled = !bgAnimEnabled;
+            setWrapIcon('anim-icon-wrap', bgAnimEnabled ? 'sun' : 'moon', 'w-4 h-4');
         }
 
-        function visualizerTick() {
-            requestAnimationFrame(visualizerTick);
+        function renderLoop() {
+            requestAnimationFrame(renderLoop);
             const isPlaying = !audioPlayer.paused && !audioPlayer.ended;
 
-            let tb = 0, tm = 0, th = 0;
+            let tb = 0, tm = 0;
             if (isPlaying && analyser && freqData) {
                 analyser.getByteFrequencyData(freqData);
                 for (let i = 0; i <= 3; i++) tb += freqData[i];
                 tb = (tb / 4) / 255;
-                for (let i = 4; i <= 24; i++) tm += freqData[i];
-                tm = (tm / 21) / 255;
-                for (let i = 25; i <= 75; i++) th += freqData[i];
-                th = (th / 51) / 255;
+                for (let i = 4; i <= 20; i++) tm += freqData[i];
+                tm = (tm / 17) / 255;
+            }
+            smoothBass += (tb - smoothBass) * 0.2;
+            smoothMids += (tm - smoothMids) * 0.14;
+            animTime += bgAnimEnabled ? (isPlaying ? 0.015 + smoothMids * 0.025 : 0.006) : 0;
+
+            const w = bgCanvas.width, h = bgCanvas.height;
+            const th = THEMES[currentThemeIdx];
+
+            // 1. 丝绸多段渐变底色
+            const grad = bgCtx.createLinearGradient(0, 0, w * 0.25, h);
+            grad.addColorStop(0, th.top);
+            grad.addColorStop(0.38, th.mid);
+            grad.addColorStop(0.78, th.bot);
+            grad.addColorStop(1, th.deep);
+            bgCtx.fillStyle = grad;
+            bgCtx.fillRect(0, 0, w, h);
+
+            // 2. 大弧度流动丝绸折光波浪（随音乐律动）
+            const waveShift = Math.sin(animTime * 0.7) * (h * 0.04) + smoothBass * (h * 0.04);
+            for (let layer = 0; layer < 3; layer++) {
+                bgCtx.beginPath();
+                const yStart = h * (0.32 + layer * 0.14) + waveShift * (layer % 2 === 0 ? 1 : -0.8);
+                bgCtx.moveTo(0, yStart);
+                bgCtx.bezierCurveTo(
+                    w * 0.35, yStart - h * 0.15 + Math.cos(animTime + layer) * 35,
+                    w * 0.65, yStart + h * 0.22 + Math.sin(animTime * 0.8 + layer) * 40,
+                    w, yStart + h * 0.05
+                );
+                bgCtx.lineTo(w, h);
+                bgCtx.lineTo(0, h);
+                bgCtx.closePath();
+
+                const lg = bgCtx.createLinearGradient(0, yStart - 80, 0, h);
+                lg.addColorStop(0, th.silk);
+                lg.addColorStop(0.18, layer === 0 ? th.mid + '66' : th.bot + '88');
+                lg.addColorStop(1, th.deep);
+                bgCtx.fillStyle = lg;
+                bgCtx.fill();
+
+                // 丝绸边缘高光白线
+                bgCtx.beginPath();
+                bgCtx.moveTo(0, yStart);
+                bgCtx.bezierCurveTo(
+                    w * 0.35, yStart - h * 0.15 + Math.cos(animTime + layer) * 35,
+                    w * 0.65, yStart + h * 0.22 + Math.sin(animTime * 0.8 + layer) * 40,
+                    w, yStart + h * 0.05
+                );
+                bgCtx.strokeStyle = `rgba(255,255,255,${0.32 + smoothBass * 0.35})`;
+                bgCtx.lineWidth = 2 + smoothBass * 2;
+                bgCtx.stroke();
             }
 
-            smoothBass += (tb - smoothBass) * 0.22;
-            smoothMids += (tm - smoothMids) * 0.16;
-            smoothHighs += (th - smoothHighs) * 0.18;
-            animTime += isPlaying ? (0.018 + smoothMids * 0.03) : 0.007;
+            // 3. Hero 卡内实时柱状音律条
+            const barColor = th.dark ? '255,255,255' : '15,23,42';
+            heroBarsCtx.clearRect(0, 0, heroBarsCanvas.width, heroBarsCanvas.height);
+            for (let i = 0; i < 18; i++) {
+                const v = (isPlaying && freqData) ? (freqData[i % freqData.length] / 255) : (0.14 + Math.sin(animTime * 2 + i * 0.6) * 0.09);
+                const bh = Math.max(4, v * (heroBarsCanvas.height - 4));
+                heroBarsCtx.fillStyle = `rgba(${barColor}, ${0.35 + v * 0.55})`;
+                heroBarsCtx.beginPath();
+                heroBarsCtx.roundRect(i * 7.8, heroBarsCanvas.height - bh, 4, bh, 2);
+                heroBarsCtx.fill();
+            }
 
-            const scale = vizEnabled ? (1 + smoothBass * 0.075).toFixed(4) : 1;
-            const glowOp = vizEnabled ? (0.25 + smoothBass * 0.65).toFixed(2) : 0.2;
-            document.getElementById('hero-vinyl-wrap').style.transform = `scale(${scale})`;
-            document.getElementById('hero-bass-glow').style.opacity = glowOp;
-
-            drawWaveFrame(heroCtx, heroCanvas.width, heroCanvas.height, isPlaying);
-
-            if (fullscreenStageOpen) {
-                document.getElementById('fs-vinyl-wrap').style.transform = `scale(${scale})`;
-                document.getElementById('fs-bass-glow').style.opacity = glowOp;
-                drawWaveFrame(fsCtx, fsCanvas.width, fsCanvas.height, isPlaying);
+            // 4. 统计卡片 12 段频谱
+            statsBarsCtx.clearRect(0, 0, statsBarsCanvas.width, statsBarsCanvas.height);
+            const slot = statsBarsCanvas.width / 12;
+            for (let i = 0; i < 12; i++) {
+                const v = (isPlaying && freqData) ? (freqData[(i * 2) % freqData.length] / 255) : (0.18 + Math.sin(animTime * 1.6 + i * 0.5) * 0.1);
+                const bh = Math.max(6, v * (statsBarsCanvas.height - 2));
+                statsBarsCtx.fillStyle = `rgba(${barColor}, ${0.22 + v * 0.65})`;
+                statsBarsCtx.beginPath();
+                statsBarsCtx.roundRect(i * slot + 3, statsBarsCanvas.height - bh, slot - 7, bh, 4);
+                statsBarsCtx.fill();
             }
         }
-        requestAnimationFrame(visualizerTick);
+        requestAnimationFrame(renderLoop);
 
-        function toggleVisualizer() {
-            vizEnabled = !vizEnabled;
-            const btn = document.getElementById('btn-toggle-viz');
-            btn.className = `w-10 h-5 rounded-full p-0.5 transition-colors flex items-center ${vizEnabled ? 'bg-wave-cyan/80 justify-end' : 'bg-white/15 justify-start'
-                }`;
-        }
-
-        function toggleFullscreenStage() {
-            fullscreenStageOpen = !fullscreenStageOpen;
-            if (fullscreenStageOpen) {
-                syncCanvasSize(fsCanvas, fsStage);
-                fsStage.classList.remove('hidden');
-                requestAnimationFrame(() => requestAnimationFrame(() => fsStage.classList.remove('opacity-0')));
-            } else {
-                fsStage.classList.add('opacity-0');
-                setTimeout(() => fsStage.classList.add('hidden'), 300);
-            }
-        }
-
-        // ======================== 启动自动恢复已保存目录 ========================
+        // ======================== 启动自动恢复目录 ========================
         window.addEventListener('DOMContentLoaded', async () => {
             const saved = await loadDirectoryHandle();
             if (!saved || !saved.handle) return;
@@ -918,9 +809,7 @@
                     btnRestoreSaved.classList.add('hidden');
                     await scanDirectoryHandle(saved.handle, true);
                 }
-            } catch (e) {
-                alert('目录授权失败，请重新选择音乐文件夹。');
-            }
+            } catch (e) { alert('目录授权失败，请重新选择目录。'); }
         }
 
         async function forgetSavedDirectory() {
@@ -931,15 +820,13 @@
             currentTrackIndex = -1;
             btnRestoreSaved.classList.add('hidden');
             btnForget.classList.add('hidden');
-            savedDot.classList.add('hidden');
-            document.getElementById('lib-badge').classList.add('hidden');
-            renderSidebarFolders();
-            updateCounts();
-            renderTrackTable();
-            renderQueue();
+            document.getElementById('hero-meta-top').textContent = '本地曲库 · 等待选择';
+            document.getElementById('hero-count-info').textContent = '0 首 · 未载入';
+            document.getElementById('stat-total').textContent = '0';
+            renderTrackList();
         }
 
-        // ======================== 选择文件夹 & 快速扫描 ========================
+        // ======================== 选择目录与扫描 ========================
         async function openMusicDirectoryPicker() {
             if ('showDirectoryPicker' in window) {
                 try {
@@ -1070,22 +957,16 @@
                     artist,
                     ext,
                     folder: item.folder,
-                    rawSize: item.file.size,
                     size: formatBytes(item.file.size),
                     cover: folderCovers.get(item.folderKey) || null
                 };
             });
 
-            savedDot.classList.toggle('hidden', !isSaved);
             btnForget.classList.toggle('hidden', !isSaved);
-            document.getElementById('lib-badge').classList.remove('hidden');
-            document.getElementById('lib-name-text').textContent = libName;
-            document.getElementById('list-section-sub').textContent = `已载入「${libName}」，共 ${tracks.length} 首本地曲目`;
-
-            currentFilter = 'ALL';
-            renderSidebarFolders();
-            updateCounts();
-            renderTrackTable();
+            document.getElementById('hero-meta-top').textContent = `已载入 · ${libName}`;
+            document.getElementById('hero-count-info').textContent = `${tracks.length} 首本地曲目`;
+            updateStatsUI();
+            renderTrackList();
             loadTrack(0, false);
             extractEmbeddedCovers();
         }
@@ -1099,13 +980,13 @@
                     const coverUrl = parseID3Cover(new Uint8Array(buf));
                     if (coverUrl) {
                         track.cover = coverUrl;
-                        if (track.id === currentTrackIndex) updateAllCovers(coverUrl);
+                        if (track.id === currentTrackIndex) updateCovers(coverUrl);
                         const rowImg = document.querySelector(`[data-track-id="${track.id}"] img`);
                         if (rowImg) {
                             rowImg.src = coverUrl;
                             rowImg.classList.remove('hidden');
-                            const icon = rowImg.nextElementSibling;
-                            if (icon) icon.classList.add('hidden');
+                            const fb = rowImg.nextElementSibling;
+                            if (fb) fb.classList.add('hidden');
                         }
                     }
                 } catch (e) { }
@@ -1143,167 +1024,77 @@
             return null;
         }
 
-        // ======================== 筛选、排序与渲染 ========================
-        function renderSidebarFolders() {
-            const folders = [...new Set(tracks.map(t => t.folder))];
-            const container = document.getElementById('sidebar-folders');
-            if (folders.length === 0) {
-                container.innerHTML = `<div class="px-3 py-4 text-[11px] text-slate-600">暂未载入文件夹</div>`;
-                return;
-            }
-            container.innerHTML = '';
-            folders.forEach(f => {
-                const active = currentFilter === f;
-                const btn = document.createElement('button');
-                btn.className = `w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition ${active ? 'bg-white/[0.08] text-white font-semibold' : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
-                    }`;
-                btn.innerHTML = `<i data-lucide="folder" class="w-3.5 h-3.5 text-wave-purple flex-shrink-0"></i><span class="truncate">${f}</span>`;
-                btn.onclick = () => setFilter(f);
-                container.appendChild(btn);
-            });
-            lucide.createIcons();
+        // ======================== 列表、统计与播放控制 ========================
+        function setListTab(tab) {
+            listTab = tab;
+            document.getElementById('tab-all').className = `px-2.5 py-0.5 rounded-full text-[10px] transition ${tab === 'ALL' ? 'bg-white/50 ink-main font-semibold shadow-sm' : 'ink-sub hover:opacity-100'}`;
+            document.getElementById('tab-fav').className = `px-2.5 py-0.5 rounded-full text-[10px] transition ${tab === 'FAV' ? 'bg-white/50 ink-main font-semibold shadow-sm' : 'ink-sub hover:opacity-100'}`;
+            renderTrackList();
         }
 
-        function setFilter(f) {
-            currentFilter = f;
-            ['ALL', 'FAV', 'RECENT'].forEach(k => {
-                const el = document.getElementById(`nav-${k.toLowerCase()}`);
-                const active = f === k;
-                el.className = `w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition ${active ? 'bg-white/[0.08] text-white font-semibold' : 'text-slate-400 hover:text-white hover:bg-white/[0.04] font-medium'
-                    }`;
-            });
-            renderSidebarFolders();
-            const titles = { ALL: '本地音乐曲库', FAV: '我喜欢的音乐', RECENT: '最近播放' };
-            document.getElementById('list-section-title').textContent = titles[f] || f;
-            renderTrackTable();
+        function updateStatsUI() {
+            document.getElementById('stat-total').textContent = tracks.length;
+            document.getElementById('stat-favs').textContent = tracks.filter(t => favorites.has(t.file.name)).length;
+            document.getElementById('stat-mins').textContent = Math.floor(listenSeconds / 60);
         }
 
-        function toggleSortOrder() {
-            sortMode = (sortMode + 1) % 3;
-            document.getElementById('sort-label').textContent = ['默认排序', '按歌名', '按体积'][sortMode];
-            renderTrackTable();
-        }
-
-        function getFilteredTracks() {
+        function renderTrackList() {
             const kw = searchInput.value.trim().toLowerCase();
-            let list = tracks.filter(t => {
-                let matchTab = true;
-                if (currentFilter === 'FAV') matchTab = favorites.has(t.file.name);
-                else if (currentFilter === 'RECENT') matchTab = recentList.includes(t.file.name);
-                else if (currentFilter !== 'ALL') matchTab = t.folder === currentFilter;
-
+            const list = tracks.filter(t => {
+                const matchTab = listTab === 'ALL' || favorites.has(t.file.name);
                 const matchKw = !kw || t.title.toLowerCase().includes(kw) || t.artist.toLowerCase().includes(kw) || t.folder.toLowerCase().includes(kw);
                 return matchTab && matchKw;
             });
 
-            if (sortMode === 1) list = [...list].sort((a, b) => a.title.localeCompare(b.title, 'zh-CN'));
-            else if (sortMode === 2) list = [...list].sort((a, b) => b.rawSize - a.rawSize);
-            return list;
-        }
-
-        function updateCounts() {
-            document.getElementById('count-all').textContent = tracks.length;
-            document.getElementById('count-fav').textContent = tracks.filter(t => favorites.has(t.file.name)).length;
-            document.getElementById('count-recent').textContent = tracks.filter(t => recentList.includes(t.file.name)).length;
-        }
-
-        function renderTrackTable() {
-            const list = getFilteredTracks();
-            const tbody = document.getElementById('track-table-body');
-            tbody.innerHTML = '';
+            document.getElementById('list-summary').textContent = `${list.length} 首`;
+            const container = document.getElementById('track-list-container');
+            container.innerHTML = '';
 
             if (list.length === 0) {
-                tbody.innerHTML = `<div class="py-16 text-center text-xs text-slate-500">没有匹配的曲目</div>`;
+                container.innerHTML = `<div class="h-full flex items-center justify-center text-xs ink-sub py-8">暂无匹配曲目</div>`;
                 return;
             }
 
-            list.forEach((t, idx) => {
+            list.forEach(t => {
                 const isCurrent = t.id === currentTrackIndex;
                 const isFav = favorites.has(t.file.name);
                 const row = document.createElement('div');
                 row.dataset.trackId = t.id;
-                row.className = `group grid grid-cols-12 gap-3 items-center px-4 py-2.5 cursor-pointer transition ${isCurrent ? 'bg-wave-purple/15 border-l-2 border-wave-cyan' : 'hover:bg-white/[0.04]'
+                row.className = `group flex items-center gap-3 p-2 rounded-2xl cursor-pointer transition ${isCurrent ? 'bg-white/55 border border-white/70 shadow-sm' : 'hover:bg-white/30 border border-transparent'
                     }`;
-
                 row.innerHTML = `
-                    <div class="col-span-1 text-center font-mono text-xs ${isCurrent ? 'text-wave-cyan font-bold' : 'text-slate-500'}">
-                        ${isCurrent ? '▶' : String(idx + 1).padStart(2, '0')}
-                    </div>
-                    <div class="col-span-6 sm:col-span-5 flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-lg bg-slate-900 overflow-hidden flex-shrink-0 flex items-center justify-center border border-white/5">
-                            <img src="${t.cover || ''}" class="w-full h-full object-cover ${t.cover ? '' : 'hidden'}">
-                            <i data-lucide="music" class="w-4 h-4 text-slate-600 ${t.cover ? 'hidden' : ''}"></i>
-                        </div>
-                        <div class="min-w-0 flex items-center gap-2">
-                            <span class="text-xs sm:text-sm font-medium truncate ${isCurrent ? 'text-wave-cyan font-bold' : 'text-slate-100'}">${t.title}</span>
-                            <span class="hidden md:inline-block px-1.5 py-0.5 rounded bg-white/[0.06] text-[9px] font-mono text-slate-400 flex-shrink-0">${t.ext}</span>
-                        </div>
-                    </div>
-                    <div class="col-span-4 sm:col-span-3 text-xs text-slate-400 truncate">${t.artist}</div>
-                    <div class="hidden sm:block sm:col-span-2 text-right font-mono text-xs text-slate-500">${t.size}</div>
-                    <div class="col-span-1 flex items-center justify-end">
-                        <button onclick="event.stopPropagation(); toggleFavoriteById(${t.id})"
-                            class="p-1.5 ${isFav ? 'text-rose-400' : 'text-slate-600 opacity-0 group-hover:opacity-100 hover:text-white'} transition">
-                            <i data-lucide="heart" class="w-4 h-4 ${isFav ? 'fill-current' : ''}"></i>
-                        </button>
-                    </div>
-                `;
-                row.onclick = () => loadTrack(t.id, true);
-                tbody.appendChild(row);
-            });
-            lucide.createIcons();
-        }
-
-        function renderQueue() {
-            const qList = document.getElementById('queue-list');
-            const qCount = document.getElementById('queue-count');
-            if (tracks.length === 0) {
-                qCount.textContent = '0';
-                qList.innerHTML = `<div class="py-10 text-center text-xs text-slate-500">队列暂无待播曲目</div>`;
-                return;
-            }
-            const upcoming = [];
-            for (let i = 1; i <= Math.min(3, tracks.length - 1); i++) {
-                upcoming.push(tracks[(currentTrackIndex + i) % tracks.length]);
-            }
-            if (upcoming.length === 0 && tracks.length === 1) upcoming.push(tracks[0]);
-
-            qCount.textContent = `${tracks.length} 首`;
-            qList.innerHTML = '';
-            upcoming.forEach(t => {
-                const item = document.createElement('div');
-                item.className = 'flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] cursor-pointer transition';
-                item.innerHTML = `
-                    <div class="w-9 h-9 rounded-lg bg-slate-900 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-200 via-rose-300 to-indigo-400 overflow-hidden flex-shrink-0 flex items-center justify-center border border-white/40">
                         <img src="${t.cover || ''}" class="w-full h-full object-cover ${t.cover ? '' : 'hidden'}">
-                        <i data-lucide="music" class="w-3.5 h-3.5 text-slate-600 ${t.cover ? 'hidden' : ''}"></i>
+                        <i data-lucide="music" class="w-4 h-4 text-white ${t.cover ? 'hidden' : ''}"></i>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="text-xs font-medium text-slate-100 truncate">${t.title}</div>
-                        <div class="text-[10px] text-slate-400 truncate">${t.artist}</div>
+                        <div class="text-xs font-bold ink-main truncate">${t.title}</div>
+                        <div class="text-[11px] ink-sub truncate">${t.artist} · ${t.ext}</div>
                     </div>
-                    <span class="text-[10px] font-mono text-slate-500">${t.ext}</span>
+                    <button onclick="event.stopPropagation(); toggleFavoriteById(${t.id})"
+                        class="p-1 ${isFav ? 'text-rose-500' : 'ink-sub opacity-0 group-hover:opacity-100 hover:text-rose-500'} transition">
+                        <i data-lucide="heart" class="w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}"></i>
+                    </button>
+                    <span class="text-[10px] font-mono ink-sub">${t.size}</span>
                 `;
-                item.onclick = () => loadTrack(t.id, true);
-                qList.appendChild(item);
+                row.onclick = () => loadTrack(t.id, true);
+                container.appendChild(row);
             });
             lucide.createIcons();
         }
 
-        // ======================== 播放控制 ========================
-        function updateAllCovers(url) {
-            [['hero-cover', 'hero-cover-fb'], ['dock-cover', 'dock-cover-fb'], ['fs-cover', 'fs-cover-fb']].forEach(([imgId, fbId]) => {
-                const img = document.getElementById(imgId);
-                const fb = document.getElementById(fbId);
-                if (url) {
-                    img.src = url;
-                    img.classList.remove('hidden');
-                    fb.classList.add('hidden');
-                } else {
-                    img.classList.add('hidden');
-                    fb.classList.remove('hidden');
-                }
-            });
+        function updateCovers(url) {
+            const heroImg = document.getElementById('hero-art-img');
+            const heroFb = document.getElementById('hero-art-fb');
+            const dockImg = document.getElementById('dock-cover');
+            const dockFb = document.getElementById('dock-cover-fb');
+            if (url) {
+                heroImg.src = url; heroImg.classList.remove('hidden'); heroFb.classList.add('hidden');
+                dockImg.src = url; dockImg.classList.remove('hidden'); dockFb.classList.add('hidden');
+            } else {
+                heroImg.classList.add('hidden'); heroFb.classList.remove('hidden');
+                dockImg.classList.add('hidden'); dockFb.classList.remove('hidden');
+            }
         }
 
         function loadTrack(index, autoPlay = true) {
@@ -1315,46 +1106,32 @@
             audioPlayer.src = URL.createObjectURL(t.file);
 
             document.getElementById('hero-title').textContent = t.title;
-            document.getElementById('hero-artist').textContent = `${t.artist} · ${t.size}`;
-            document.getElementById('hero-fmt-badge').textContent = `${t.ext} · LOSSLESS`;
-            document.getElementById('hero-folder-badge').textContent = t.folder;
-
+            document.getElementById('hero-sub').textContent = `${t.artist} · 来自目录「${t.folder}」· ${t.ext} (${t.size})`;
             document.getElementById('dock-title').textContent = t.title;
             document.getElementById('dock-artist').textContent = t.artist;
-            document.getElementById('dock-ext').textContent = t.ext;
-            document.getElementById('fs-title').textContent = t.title;
-            document.getElementById('fs-artist').textContent = `${t.artist} · ${t.folder}`;
-
-            updateAllCovers(t.cover);
+            updateCovers(t.cover);
             updateFavUI();
-            progressBar.value = 0;
-            progressBar.style.setProperty('--progress', '0%');
+
+            progressBar.value = 0; progressBar.style.setProperty('--progress', '0%');
+            heroProgressBar.value = 0; heroProgressBar.style.setProperty('--progress', '0%');
             currentTimeEl.textContent = '00:00';
+            document.getElementById('hero-cur-time').textContent = '00:00';
 
             if (autoPlay) {
                 initAudioAnalyser();
                 audioPlayer.play().catch(() => { });
                 setPlayingUI(true);
-                recentList = [t.file.name, ...recentList.filter(n => n !== t.file.name)].slice(0, 30);
-                localStorage.setItem('res_recent', JSON.stringify(recentList));
-                updateCounts();
             } else {
                 audioPlayer.pause();
                 setPlayingUI(false);
             }
-
-            renderTrackTable();
-            renderQueue();
+            renderTrackList();
         }
 
         function setPlayingUI(isPlaying) {
-            setWrapIcon('hero-play-icon', isPlaying ? 'pause' : 'play', `w-4 h-4 fill-current ${isPlaying ? '' : 'ml-0.5'}`);
-            setWrapIcon('dock-play-icon', isPlaying ? 'pause' : 'play', `w-4 h-4 fill-current ${isPlaying ? '' : 'ml-0.5'}`);
-            document.getElementById('hero-vinyl-disc').classList.toggle('vinyl-paused', !isPlaying);
-            document.getElementById('fs-vinyl-disc').classList.toggle('vinyl-paused', !isPlaying);
-            const arm = document.getElementById('hero-tonearm');
-            arm.classList.toggle('rotate-12', isPlaying);
-            arm.classList.toggle('-rotate-12', !isPlaying);
+            setWrapIcon('hero-play-icon', isPlaying ? 'pause' : 'play', `w-6 h-6 fill-current ${isPlaying ? '' : 'ml-0.5'}`);
+            setWrapIcon('dock-play-icon', isPlaying ? 'pause' : 'play', `w-3.5 h-3.5 fill-current ${isPlaying ? '' : 'ml-0.5'}`);
+            document.getElementById('hero-status-dot').className = `w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-current opacity-50'}`;
         }
 
         function togglePlay() {
@@ -1373,17 +1150,6 @@
             }
         }
 
-        function playFirstInView() {
-            const list = getFilteredTracks();
-            if (list.length > 0) loadTrack(list[0].id, true);
-        }
-
-        function playAllRandom() {
-            const list = getFilteredTracks();
-            if (list.length === 0) return;
-            loadTrack(list[Math.floor(Math.random() * list.length)].id, true);
-        }
-
         function playNext() {
             if (tracks.length === 0) return;
             if (playMode === 2) loadTrack(Math.floor(Math.random() * tracks.length), true);
@@ -1397,7 +1163,7 @@
 
         function cyclePlayMode() {
             playMode = (playMode + 1) % 3;
-            setWrapIcon('mode-icon-wrap', ['repeat', 'repeat-1', 'shuffle'][playMode], 'w-4 h-4');
+            setWrapIcon('mode-icon-wrap', ['repeat', 'repeat-1', 'shuffle'][playMode], 'w-3.5 h-3.5');
         }
 
         function toggleFavoriteById(id) {
@@ -1405,10 +1171,10 @@
             if (!t) return;
             if (favorites.has(t.file.name)) favorites.delete(t.file.name);
             else favorites.add(t.file.name);
-            localStorage.setItem('res_favs', JSON.stringify([...favorites]));
-            updateCounts();
+            localStorage.setItem('liquid_favs', JSON.stringify([...favorites]));
+            updateStatsUI();
             updateFavUI();
-            renderTrackTable();
+            renderTrackList();
         }
 
         function toggleFavoriteCurrent() {
@@ -1418,9 +1184,7 @@
         function updateFavUI() {
             const t = tracks[currentTrackIndex];
             const isFav = t && favorites.has(t.file.name);
-            const cls = `w-4 h-4 ${isFav ? 'text-rose-400 fill-current' : ''}`;
-            setWrapIcon('hero-fav-icon', 'heart', cls);
-            setWrapIcon('dock-fav-icon', 'heart', cls);
+            setWrapIcon('hero-fav-icon', 'heart', `w-5 h-5 ${isFav ? 'text-rose-500 fill-current' : ''}`);
         }
 
         function toggleMute() {
@@ -1432,19 +1196,33 @@
             }
             volumeBar.value = audioPlayer.volume;
             volumeBar.style.setProperty('--progress', `${audioPlayer.volume * 100}%`);
-            setWrapIcon('volume-icon-wrap', audioPlayer.volume === 0 ? 'volume-x' : 'volume-2', 'w-4 h-4');
+            setWrapIcon('volume-icon-wrap', audioPlayer.volume === 0 ? 'volume-x' : 'volume-2', 'w-3.5 h-3.5');
         }
 
+        setInterval(() => {
+            if (!audioPlayer.paused && !audioPlayer.ended) {
+                listenSeconds++;
+                localStorage.setItem(todayKey, String(listenSeconds));
+                document.getElementById('stat-mins').textContent = Math.floor(listenSeconds / 60);
+            }
+        }, 1000);
+
         audioPlayer.addEventListener('loadedmetadata', () => {
-            durationTimeEl.textContent = formatTimeShort(audioPlayer.duration);
+            const d = formatTimeShort(audioPlayer.duration);
+            durationTimeEl.textContent = d;
+            document.getElementById('hero-dur-time').textContent = d;
         });
 
         audioPlayer.addEventListener('timeupdate', () => {
             if (!isNaN(audioPlayer.duration) && audioPlayer.duration > 0) {
                 const pct = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+                const cur = formatTimeShort(audioPlayer.currentTime);
                 progressBar.value = pct;
                 progressBar.style.setProperty('--progress', `${pct}%`);
-                currentTimeEl.textContent = formatTimeShort(audioPlayer.currentTime);
+                heroProgressBar.value = pct;
+                heroProgressBar.style.setProperty('--progress', `${pct}%`);
+                currentTimeEl.textContent = cur;
+                document.getElementById('hero-cur-time').textContent = cur;
             }
         });
 
@@ -1457,22 +1235,30 @@
             }
         });
 
-        progressBar.addEventListener('input', (e) => {
+        function handleSeek(e) {
             if (isNaN(audioPlayer.duration)) return;
             const pct = parseFloat(e.target.value);
             progressBar.style.setProperty('--progress', `${pct}%`);
+            heroProgressBar.style.setProperty('--progress', `${pct}%`);
             audioPlayer.currentTime = (pct / 100) * audioPlayer.duration;
-        });
+        }
+        progressBar.addEventListener('input', handleSeek);
+        heroProgressBar.addEventListener('input', handleSeek);
 
         volumeBar.addEventListener('input', (e) => {
             const v = parseFloat(e.target.value);
             audioPlayer.volume = v;
             if (v > 0) lastVolume = v;
             volumeBar.style.setProperty('--progress', `${v * 100}%`);
-            setWrapIcon('volume-icon-wrap', v === 0 ? 'volume-x' : 'volume-2', 'w-4 h-4');
+            setWrapIcon('volume-icon-wrap', v === 0 ? 'volume-x' : 'volume-2', 'w-3.5 h-3.5');
         });
 
         window.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                searchInput.focus();
+                return;
+            }
             if (e.target === searchInput) return;
             if (e.code === 'Space') {
                 e.preventDefault();
@@ -1483,20 +1269,24 @@
             } else if (e.code === 'ArrowLeft') {
                 e.preventDefault();
                 playPrev();
-            } else if (e.key === 'Escape' && fullscreenStageOpen) {
-                toggleFullscreenStage();
+            } else if (e.key.toLowerCase() === 'm') {
+                e.preventDefault();
+                toggleMute();
             }
         });
 
         function clearSearch() {
             searchInput.value = '';
             btnClearSearch.classList.add('hidden');
-            renderTrackTable();
+            shortcutHint.classList.remove('hidden');
+            renderTrackList();
         }
 
         searchInput.addEventListener('input', (e) => {
-            btnClearSearch.classList.toggle('hidden', !e.target.value);
-            renderTrackTable();
+            const hasVal = !!e.target.value;
+            btnClearSearch.classList.toggle('hidden', !hasVal);
+            shortcutHint.classList.toggle('hidden', hasVal);
+            renderTrackList();
         });
 
         function formatBytes(bytes) {
