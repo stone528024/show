@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+    <!-- ======================== iOS 添加到主屏幕 (桌面名称与 Logo 配置) ======================== -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <!-- 1. 桌面 App 名称：把 content 改成你想要的软件名字 -->
+    <meta name="apple-mobile-web-app-title" content="Vespera">
+    <!-- 2. 桌面 App 图标：把你设计好的 Logo (建议 180x180 或 512x512 PNG) 命名为 apple-touch-icon.png 放在同目录 -->
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="./apple-touch-icon.png">
+
+    <title>Vespera · 本地音乐</title>
+    <!-- Tailwind CSS -->
+    <script src="./3.4.17.js"></script>
+    <!-- Lucide 图标库 -->
+    <script src="./lucide.min.js"></script>
+    <style>
+        html,
+        body {
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #0b0e1a;
+        }
+
+        .safe-top {
+            padding-top: max(14px, env(safe-area-inset-top));
+        }
+
+        .safe-bottom {
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+        }
+
+        /* 悬浮磨砂玻璃胶囊 */
+        .ios-glass {
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(26px) saturate(165%);
+            -webkit-backdrop-filter: blur(26px) saturate(165%);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        }
+
+        .ios-pill {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* 播放控制按键触控反馈 */
+        .ctrl-btn {
+            transition: transform 0.15s ease, background-color 0.2s ease;
+        }
+
+        .ctrl-btn:active {
+            transform: scale(0.88);
+        }
+
+        /* 进度条 */
+        input[type="range"].ios-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        input[type="range"].ios-slider::-webkit-slider-runnable-track {
+            height: 4px;
+            border-radius: 999px;
+            background: linear-gradient(to right,
+                    #ffffff 0%,
+                    #38bdf8 var(--progress, 0%),
+                    rgba(255, 255, 255, 0.2) var(--progress, 0%),
+                    rgba(255, 255, 255, 0.2) 100%);
+        }
+
+        input[type="range"].ios-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+            margin-top: -5px;
+        }
+
+        /* 唱片缓慢旋转 + 声波同心圆扩散 */
+        @keyframes discSpin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .disc-spin {
+            animation: discSpin 18s linear infinite;
+        }
+
+        .disc-paused {
+            animation-play-state: paused;
+        }
+
+        @keyframes waveRipple {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.45;
+            }
+
+            100% {
+                transform: scale(1.38);
+                opacity: 0;
+            }
+        }
+
+        .ripple-ring {
+            animation: waveRipple 3.2s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+        }
+
+        .ripple-paused {
+            animation-play-state: paused;
+            opacity: 0 !important;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+</head>
+
+<body class="text-white font-sans select-none flex flex-col justify-between relative">
+
+    <!-- ======================== 动态氛围背景层 ======================== -->
+    <div id="bg-gradient-layer"
+        class="pointer-events-none fixed inset-0 z-0 transition-all duration-700 bg-gradient-to-b from-[#111c3a] via-[#1b1636] to-[#090c17]">
+        <div class="absolute -top-24 -right-16 w-80 h-80 rounded-full bg-sky-500/20 blur-[95px]"></div>
+        <div class="absolute bottom-12 -left-20 w-80 h-80 rounded-full bg-indigo-500/20 blur-[100px]"></div>
+    </div>
+
+    <!-- 专辑封面模糊光晕 -->
+    <img id="bg-cover-blur" src=""
+        class="hidden pointer-events-none fixed inset-0 w-full h-full object-cover blur-[90px] opacity-35 scale-125 z-0 transition-opacity duration-700">
+
+    <!-- ======================== 顶部精简信息栏 ======================== -->
+    <header class="relative z-20 safe-top px-5 flex items-center justify-between flex-shrink-0">
+        <div class="ios-pill px-3.5 py-1.5 rounded-full flex items-center gap-2">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-white/40 transition-colors"></span>
+            <span id="top-cache-badge" class="text-[11px] font-mono text-white/85">0 首 · 0 MB</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="cycleBgTheme()" aria-label="切换氛围色"
+                class="ios-pill ctrl-btn w-9 h-9 rounded-full flex items-center justify-center text-white/85">
+                <i data-lucide="palette" class="w-4 h-4"></i>
+            </button>
+            <button onclick="triggerImport()" aria-label="导入音乐"
+                class="ios-pill ctrl-btn w-9 h-9 rounded-full flex items-center justify-center text-sky-300">
+                <i data-lucide="folder-plus" class="w-4 h-4"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ======================== 中央主舞台（同心圆声波 + 旋转封面） ======================== -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-6">
+
+        <!-- 中心圆形唱片 + 同心扩散声波环 -->
+        <div class="relative w-60 h-60 flex items-center justify-center mb-8">
+            <!-- 2 层声波扩散光环 -->
+            <div id="ripple-1"
+                class="ripple-ring ripple-paused pointer-events-none absolute inset-3 rounded-full border border-sky-300/40">
+            </div>
+            <div id="ripple-2"
+                class="ripple-ring ripple-paused pointer-events-none absolute inset-3 rounded-full border border-indigo-300/35"
+                style="animation-delay: 1.6s;"></div>
+
+            <!-- 精细 SVG 弧形进度轨道 -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 220 220">
+                <circle cx="110" cy="110" r="102" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" />
+                <circle id="ring-progress" cx="110" cy="110" r="102" fill="none" stroke="#38bdf8" stroke-width="2.5"
+                    stroke-linecap="round" stroke-dasharray="640.88" stroke-dashoffset="640.88"
+                    transform="rotate(-90 110 110)" />
+            </svg>
+
+            <!-- 旋转圆形封面 -->
+            <div id="cover-disc"
+                class="disc-spin disc-paused w-44 h-44 rounded-full overflow-hidden border-2 border-white/25 shadow-[0_20px_50px_rgba(0,0,0,0.6)] bg-gradient-to-br from-slate-800 to-slate-950 flex items-center justify-center relative">
+                <img id="stage-cover" src="" class="hidden w-full h-full object-cover">
+                <div id="stage-cover-fb" class="flex flex-col items-center justify-center text-white/50">
+                    <i data-lucide="disc-3" class="w-14 h-14"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- 歌名与歌手 -->
+        <div class="w-full max-w-xs text-center mb-2">
+            <h1 id="track-title" class="text-xl font-bold tracking-wide text-white truncate mb-1.5">
+                未选择曲目
+            </h1>
+            <p id="track-artist" class="text-xs text-white/65 truncate">
+                点击右上角图标从文件 App 导入音乐
+            </p>
+        </div>
+    </main>
+
+    <!-- ======================== 底部悬浮玻璃控制坞（全图标操作） ======================== -->
+    <footer class="relative z-20 safe-bottom px-5 flex-shrink-0">
+        <div class="ios-glass rounded-[28px] px-5 pt-4 pb-4 max-w-md mx-auto">
+
+            <!-- 进度条 -->
+            <div class="mb-4">
+                <input type="range" id="progress-bar" value="0" min="0" max="100" step="0.1"
+                    class="ios-slider w-full mb-1.5">
+                <div class="flex items-center justify-between text-[11px] font-mono text-white/65">
+                    <span id="current-time">00:00</span>
+                    <span id="duration-time">00:00</span>
+                </div>
+            </div>
+
+            <!-- 5 个纯图标控制键（歌单 / 上一首 / 播放 / 下一首 / 循环模式） -->
+            <div class="flex items-center justify-between px-1">
+                <button onclick="openSheet()" aria-label="歌单列表"
+                    class="ctrl-btn w-11 h-11 rounded-full bg-white/[0.08] border border-white/15 flex items-center justify-center text-white/85">
+                    <i data-lucide="list-music" class="w-5 h-5"></i>
+                </button>
+
+                <button onclick="playPrev()" aria-label="上一首"
+                    class="ctrl-btn w-11 h-11 rounded-full flex items-center justify-center text-white">
+                    <i data-lucide="skip-back" class="w-6 h-6 fill-current"></i>
+                </button>
+
+                <button onclick="togglePlay()" aria-label="播放或暂停"
+                    class="ctrl-btn w-14 h-14 rounded-full bg-white text-slate-950 flex items-center justify-center shadow-[0_0_25px_rgba(255,255,255,0.3)]">
+                    <span id="play-icon-wrap"><i data-lucide="play" class="w-6 h-6 fill-current ml-0.5"></i></span>
+                </button>
+
+                <button onclick="playNext()" aria-label="下一首"
+                    class="ctrl-btn w-11 h-11 rounded-full flex items-center justify-center text-white">
+                    <i data-lucide="skip-forward" class="w-6 h-6 fill-current"></i>
+                </button>
+
+                <button onclick="cyclePlayMode()" aria-label="切换循环模式"
+                    class="ctrl-btn w-11 h-11 rounded-full bg-white/[0.08] border border-white/15 flex items-center justify-center text-white/85">
+                    <span id="mode-icon-wrap"><i data-lucide="repeat" class="w-5 h-5"></i></span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ======================== 底部滑出：歌单与缓存管理抽屉 ======================== -->
+    <div id="sheet-backdrop" onclick="closeSheet()"
+        class="hidden opacity-0 fixed inset-0 z-40 bg-black/60 backdrop-blur-sm transition-opacity duration-300"></div>
+
+    <section id="playlist-sheet"
+        class="translate-y-full fixed inset-x-0 bottom-0 z-50 max-h-[82dvh] rounded-t-[28px] bg-[#121629]/95 backdrop-blur-2xl border-t border-white/20 flex flex-col transition-transform duration-300 ease-out safe-bottom">
+
+        <div class="pt-3 pb-3 px-5 border-b border-white/10 flex-shrink-0 space-y-3">
+            <div class="w-10 h-1 rounded-full bg-white/25 mx-auto"></div>
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-white">本地缓存歌单</h2>
+                    <p id="sheet-storage-info" class="text-[11px] text-white/55 font-mono mt-0.5">0 首 · 占用 0 MB</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="triggerImport()" aria-label="导入歌曲"
+                        class="w-9 h-9 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center active:scale-90 transition">
+                        <i data-lucide="plus" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="clearAllCache()" aria-label="清空缓存"
+                        class="w-9 h-9 rounded-full bg-white/10 text-rose-300 flex items-center justify-center active:scale-90 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 歌单内搜索 -->
+            <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-white/45"></i>
+                <input type="text" id="search-input" placeholder="搜索已缓存歌名..."
+                    class="w-full bg-white/[0.07] border border-white/10 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-sky-400">
+            </div>
+        </div>
+
+        <div id="sheet-track-list" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-2">
+            <div class="py-14 text-center text-xs text-white/45">
+                暂无缓存音乐，点击右上角「+」导入音频
+            </div>
+        </div>
+    </section>
+
+    <!-- 导入提示 -->
+    <div id="importing-toast"
+        class="hidden fixed inset-0 z-[60] bg-black/65 backdrop-blur-md flex items-center justify-center p-6">
+        <div class="ios-glass rounded-2xl px-6 py-4 flex items-center gap-3">
+            <i data-lucide="loader-2" class="w-5 h-5 animate-spin text-sky-300"></i>
+            <span id="importing-text" class="text-sm font-medium">正在缓存到本地...</span>
+        </div>
+    </div>
+
+    <input type="file" id="audioFileInput" accept="audio/*,.mp3,.flac,.wav,.m4a,.aac,.ogg" multiple class="hidden">
+    <audio id="audio-player" playsinline class="hidden"></audio>
+
+    <script>
+        lucide.createIcons();
+
+        // ======================== 背景氛围色切换 ========================
+        const BG_THEMES = [
+            'bg-gradient-to-b from-[#111c3a] via-[#1b1636] to-[#090c17]',
+            'bg-gradient-to-b from-[#1b2e35] via-[#13262f] to-[#081014]',
+            'bg-gradient-to-b from-[#2f1a2c] via-[#211329] to-[#0c0812]',
+            'bg-gradient-to-b from-[#18181b] via-[#111115] to-[#050507]'
+        ];
+        let themeIdx = parseInt(localStorage.getItem('vespera_theme') || '0', 10) % BG_THEMES.length;
+        function applyBgTheme() {
+            document.getElementById('bg-gradient-layer').className =
+                `pointer-events-none fixed inset-0 z-0 transition-all duration-700 ${BG_THEMES[themeIdx]}`;
+        }
+        function cycleBgTheme() {
+            themeIdx = (themeIdx + 1) % BG_THEMES.length;
+            localStorage.setItem('vespera_theme', String(themeIdx));
+            applyBgTheme();
+        }
+        applyBgTheme();
+
+        // ======================== IndexedDB 音频文件持久化 ========================
+        const DB_NAME = 'VesperaIOSDB';
+        const STORE_NAME = 'cachedTracks';
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    if (!req.result.objectStoreNames.contains(STORE_NAME)) {
+                        req.result.createObjectStore(STORE_NAME, { keyPath: 'uid' });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function dbGetAllTracks() {
+            const db = await openDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        async function dbPutTrack(record) {
+            const db = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).put(record);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function dbDeleteTrack(uid) {
+            const db = await openDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).delete(uid);
+                tx.oncomplete = () => resolve();
+            });
+        }
+
+        async function dbClearAll() {
+            const db = await openDB();
+            return new Promise((resolve) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                tx.objectStore(STORE_NAME).clear();
+                tx.oncomplete = () => resolve();
+            });
+        }
+
+        // ======================== 状态与初始化 ========================
+        let tracks = [];
+        let currentIndex = -1;
+        let playMode = 0; // 0: 列表循环, 1: 单曲循环, 2: 随机播放
+
+        const audioPlayer = document.getElementById('audio-player');
+        const audioFileInput = document.getElementById('audioFileInput');
+        const progressBar = document.getElementById('progress-bar');
+        const currentTimeEl = document.getElementById('current-time');
+        const durationTimeEl = document.getElementById('duration-time');
+        const searchInput = document.getElementById('search-input');
+        const ringProgress = document.getElementById('ring-progress');
+        const RING_CIRCUMFERENCE = 2 * Math.PI * 102;
+
+        function setWrapIcon(id, iconName, cls = 'w-5 h-5') {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.innerHTML = `<i data-lucide="${iconName}" class="${cls}"></i>`;
+            lucide.createIcons();
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            await reloadTracksFromDB();
+            if (tracks.length > 0) loadTrack(0, false);
+        });
+
+        async function reloadTracksFromDB() {
+            const saved = await dbGetAllTracks();
+            tracks.forEach(t => {
+                if (t.coverUrl && t.coverUrl.startsWith('blob:')) URL.revokeObjectURL(t.coverUrl);
+            });
+            saved.sort((a, b) => a.title.localeCompare(b.title, 'zh-CN', { numeric: true }));
+            tracks = saved.map(rec => ({
+                uid: rec.uid,
+                title: rec.title,
+                artist: rec.artist,
+                ext: rec.ext,
+                size: rec.size,
+                file: rec.file,
+                coverUrl: rec.coverBlob ? URL.createObjectURL(rec.coverBlob) : null
+            }));
+            updateStorageStats();
+            renderSheetList();
+        }
+
+        function updateStorageStats() {
+            const totalBytes = tracks.reduce((sum, t) => sum + (t.size || 0), 0);
+            const sizeStr = formatBytes(totalBytes);
+            document.getElementById('top-cache-badge').textContent = `${tracks.length} 首 · ${sizeStr}`;
+            document.getElementById('sheet-storage-info').textContent = `${tracks.length} 首 · 占用 ${sizeStr}`;
+        }
+
+        function triggerImport() {
+            audioFileInput.value = '';
+            audioFileInput.click();
+        }
+
+        audioFileInput.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (files.length === 0) return;
+
+            const toast = document.getElementById('importing-toast');
+            const toastText = document.getElementById('importing-text');
+            toast.classList.remove('hidden');
+
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                toastText.textContent = `正在缓存 (${i + 1}/${files.length}): ${file.name}`;
+
+                const rawName = file.name.replace(/\.[^/.]+$/, '');
+                const parts = rawName.split(' - ');
+                const artist = parts.length > 1 ? parts[0].trim() : '本地音乐';
+                const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : rawName;
+                const ext = (file.name.split('.').pop() || 'AUDIO').toUpperCase();
+
+                let coverBlob = null;
+                if (ext === 'MP3') {
+                    try {
+                        const buf = await file.slice(0, 131072).arrayBuffer();
+                        coverBlob = parseID3CoverBlob(new Uint8Array(buf));
+                    } catch (err) { }
+                }
+
+                await dbPutTrack({
+                    uid: `${file.name}_${file.size}`,
+                    title,
+                    artist,
+                    ext,
+                    size: file.size,
+                    file,
+                    coverBlob,
+                    addedAt: Date.now()
+                });
+            }
+
+            toast.classList.add('hidden');
+            await reloadTracksFromDB();
+            if (currentIndex === -1 && tracks.length > 0) loadTrack(0, true);
+            closeSheet();
+        });
+
+        function parseID3CoverBlob(bytes) {
+            if (bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return null;
+            const tagSize = ((bytes[6] & 0x7f) << 21) | ((bytes[7] & 0x7f) << 14) | ((bytes[8] & 0x7f) << 7) | (bytes[9] & 0x7f);
+            let offset = 10;
+            const limit = Math.min(bytes.length, 10 + tagSize);
+            while (offset + 10 < limit) {
+                const frameId = String.fromCharCode(bytes[offset], bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]);
+                const frameSize = (bytes[offset + 4] << 24) | (bytes[offset + 5] << 16) | (bytes[offset + 6] << 8) | bytes[offset + 7];
+                if (frameSize <= 0 || offset + 10 + frameSize > limit) break;
+                if (frameId === 'APIC') {
+                    let p = offset + 10;
+                    const encoding = bytes[p++];
+                    let mime = '';
+                    while (p < offset + 10 + frameSize && bytes[p] !== 0) mime += String.fromCharCode(bytes[p++]);
+                    p += 2;
+                    if (encoding === 0 || encoding === 3) {
+                        while (p < offset + 10 + frameSize && bytes[p] !== 0) p++;
+                        p++;
+                    } else {
+                        while (p + 1 < offset + 10 + frameSize && !(bytes[p] === 0 && bytes[p + 1] === 0)) p += 2;
+                        p += 2;
+                    }
+                    const imgData = bytes.slice(p, offset + 10 + frameSize);
+                    if (imgData.length > 64) return new Blob([imgData], { type: mime || 'image/jpeg' });
+                    return null;
+                }
+                offset += 10 + frameSize;
+            }
+            return null;
+        }
+
+        async function removeTrack(uid) {
+            await dbDeleteTrack(uid);
+            const removedCurrent = tracks[currentIndex] && tracks[currentIndex].uid === uid;
+            await reloadTracksFromDB();
+            if (removedCurrent) {
+                audioPlayer.pause();
+                if (tracks.length > 0) loadTrack(0, false);
+                else resetStageUI();
+            }
+        }
+
+        async function clearAllCache() {
+            if (tracks.length === 0) return;
+            if (!confirm('确定清空所有已缓存的本地音乐吗？（不会删除文件 App 里的原文件）')) return;
+            audioPlayer.pause();
+            await dbClearAll();
+            await reloadTracksFromDB();
+            resetStageUI();
+        }
+
+        function resetStageUI() {
+            currentIndex = -1;
+            audioPlayer.removeAttribute('src');
+            document.getElementById('track-title').textContent = '未选择曲目';
+            document.getElementById('track-artist').textContent = '点击右上角图标从文件 App 导入音乐';
+            updateCoverUI(null);
+            ringProgress.style.strokeDashoffset = RING_CIRCUMFERENCE;
+            setPlayingUI(false);
+        }
+
+        // ======================== 播放与锁屏控制 ========================
+        function updateCoverUI(coverUrl) {
+            const img = document.getElementById('stage-cover');
+            const fb = document.getElementById('stage-cover-fb');
+            const bg = document.getElementById('bg-cover-blur');
+            if (coverUrl) {
+                img.src = coverUrl; img.classList.remove('hidden'); fb.classList.add('hidden');
+                bg.src = coverUrl; bg.classList.remove('hidden');
+            } else {
+                img.classList.add('hidden'); fb.classList.remove('hidden');
+                bg.classList.add('hidden');
+            }
+        }
+
+        function updateMediaSession(track) {
+            if (!('mediaSession' in navigator) || !track) return;
+            try {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: track.title,
+                    artist: track.artist,
+                    album: 'Vespera 本地音乐',
+                    artwork: track.coverUrl ? [{ src: track.coverUrl, sizes: '512x512', type: 'image/jpeg' }] : []
+                });
+                navigator.mediaSession.setActionHandler('play', () => { audioPlayer.play(); setPlayingUI(true); });
+                navigator.mediaSession.setActionHandler('pause', () => { audioPlayer.pause(); setPlayingUI(false); });
+                navigator.mediaSession.setActionHandler('previoustrack', playPrev);
+                navigator.mediaSession.setActionHandler('nexttrack', playNext);
+            } catch (e) { }
+        }
+
+        function loadTrack(idx, autoPlay = true) {
+            if (idx < 0 || idx >= tracks.length) return;
+            currentIndex = idx;
+            const t = tracks[idx];
+
+            if (audioPlayer.src && audioPlayer.src.startsWith('blob:')) URL.revokeObjectURL(audioPlayer.src);
+            audioPlayer.src = URL.createObjectURL(t.file);
+
+            document.getElementById('track-title').textContent = t.title;
+            document.getElementById('track-artist').textContent = `${t.artist} · ${t.ext}`;
+            updateCoverUI(t.coverUrl);
+            ringProgress.style.strokeDashoffset = RING_CIRCUMFERENCE;
+            progressBar.value = 0;
+            progressBar.style.setProperty('--progress', '0%');
+            currentTimeEl.textContent = '00:00';
+            updateMediaSession(t);
+
+            if (autoPlay) {
+                audioPlayer.play().catch(() => { });
+                setPlayingUI(true);
+            } else {
+                audioPlayer.pause();
+                setPlayingUI(false);
+            }
+            renderSheetList();
+        }
+
+        function setPlayingUI(isPlaying) {
+            setWrapIcon('play-icon-wrap', isPlaying ? 'pause' : 'play', `w-6 h-6 fill-current ${isPlaying ? '' : 'ml-0.5'}`);
+            document.getElementById('cover-disc').classList.toggle('disc-paused', !isPlaying);
+            document.getElementById('ripple-1').classList.toggle('ripple-paused', !isPlaying);
+            document.getElementById('ripple-2').classList.toggle('ripple-paused', !isPlaying);
+            document.getElementById('status-dot').className = `w-2 h-2 rounded-full transition-colors ${isPlaying ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' : 'bg-white/40'}`;
+        }
+
+        function togglePlay() {
+            if (tracks.length === 0) {
+                triggerImport();
+                return;
+            }
+            if (!audioPlayer.src) {
+                loadTrack(0, true);
+                return;
+            }
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+                setPlayingUI(true);
+            } else {
+                audioPlayer.pause();
+                setPlayingUI(false);
+            }
+        }
+
+        function playNext() {
+            if (tracks.length === 0) return;
+            if (playMode === 2) loadTrack(Math.floor(Math.random() * tracks.length), true);
+            else loadTrack((currentIndex + 1) % tracks.length, true);
+        }
+
+        function playPrev() {
+            if (tracks.length === 0) return;
+            loadTrack((currentIndex - 1 + tracks.length) % tracks.length, true);
+        }
+
+        function cyclePlayMode() {
+            playMode = (playMode + 1) % 3;
+            setWrapIcon('mode-icon-wrap', ['repeat', 'repeat-1', 'shuffle'][playMode], 'w-5 h-5');
+        }
+
+        audioPlayer.addEventListener('loadedmetadata', () => {
+            durationTimeEl.textContent = formatTimeShort(audioPlayer.duration);
+        });
+
+        audioPlayer.addEventListener('timeupdate', () => {
+            if (!isNaN(audioPlayer.duration) && audioPlayer.duration > 0) {
+                const ratio = audioPlayer.currentTime / audioPlayer.duration;
+                const pct = ratio * 100;
+                progressBar.value = pct;
+                progressBar.style.setProperty('--progress', `${pct}%`);
+                currentTimeEl.textContent = formatTimeShort(audioPlayer.currentTime);
+                ringProgress.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - ratio);
+            }
+        });
+
+        audioPlayer.addEventListener('ended', () => {
+            if (playMode === 1) {
+                audioPlayer.currentTime = 0;
+                audioPlayer.play();
+            } else {
+                playNext();
+            }
+        });
+
+        progressBar.addEventListener('input', (e) => {
+            if (isNaN(audioPlayer.duration)) return;
+            const pct = parseFloat(e.target.value);
+            progressBar.style.setProperty('--progress', `${pct}%`);
+            audioPlayer.currentTime = (pct / 100) * audioPlayer.duration;
+            ringProgress.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - pct / 100);
+        });
+
+        // ======================== 歌单抽屉 ========================
+        function openSheet() {
+            const backdrop = document.getElementById('sheet-backdrop');
+            const sheet = document.getElementById('playlist-sheet');
+            backdrop.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                backdrop.classList.remove('opacity-0');
+                sheet.classList.remove('translate-y-full');
+            });
+        }
+
+        function closeSheet() {
+            const backdrop = document.getElementById('sheet-backdrop');
+            const sheet = document.getElementById('playlist-sheet');
+            backdrop.classList.add('opacity-0');
+            sheet.classList.add('translate-y-full');
+            setTimeout(() => backdrop.classList.add('hidden'), 300);
+        }
+
+        searchInput.addEventListener('input', renderSheetList);
+
+        function renderSheetList() {
+            const container = document.getElementById('sheet-track-list');
+            const kw = searchInput.value.trim().toLowerCase();
+            const list = tracks
+                .map((t, idx) => ({ t, idx }))
+                .filter(({ t }) => !kw || t.title.toLowerCase().includes(kw) || t.artist.toLowerCase().includes(kw));
+
+            container.innerHTML = '';
+            if (list.length === 0) {
+                container.innerHTML = `<div class="py-14 text-center text-xs text-white/45">${tracks.length === 0 ? '暂无缓存音乐，点击右上角「+」导入音频' : '没有匹配的歌曲'}</div>`;
+                return;
+            }
+
+            list.forEach(({ t, idx }) => {
+                const isCurrent = idx === currentIndex;
+                const row = document.createElement('div');
+                row.className = `flex items-center gap-3 p-2.5 rounded-2xl transition ${isCurrent ? 'bg-sky-400/20 border border-sky-300/40' : 'bg-white/[0.05] border border-transparent active:bg-white/15'
+                    }`;
+                row.innerHTML = `
+                    <div class="w-11 h-11 rounded-xl bg-white/10 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                        ${t.coverUrl ? `<img src="${t.coverUrl}" class="w-full h-full object-cover">` : `<i data-lucide="music" class="w-5 h-5 text-white/60"></i>`}
+                    </div>
+                    <div class="flex-1 min-w-0" onclick="loadTrack(${idx}, true); closeSheet();">
+                        <div class="text-sm font-semibold truncate ${isCurrent ? 'text-sky-300' : 'text-white'}">${t.title}</div>
+                        <div class="text-[11px] text-white/55 truncate mt-0.5">${t.artist} · ${t.ext} · ${formatBytes(t.size)}</div>
+                    </div>
+                    <button onclick="removeTrack('${t.uid}')" aria-label="移除" class="p-2 text-white/40 active:text-rose-400">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                `;
+                container.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        function formatTimeShort(sec) {
+            if (isNaN(sec)) return '00:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+    </script>
+</body>
+
+</html>
