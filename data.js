@@ -342,7 +342,7 @@ export default {
         name: "ZpBatchList & Item 批量管理套件",
         tag: "zp-batch-list / zp-batch-item",
         label: "批量管理套件",
-        desc: "专为移动端打造的批量勾选管理套件（List 外壳 + Item 行容器组合使用）。内置平滑切入动画（左侧勾选圆圈展开、底栏上浮）、全选联动、超出数量自动折叠为‘更多’气泡 Popover、危险操作内置 ZpModal 二次确认、自动计算 iPhone 底部安全区及防遮挡内边距。",
+        desc: "专为移动端打造的批量勾选管理套件（List 外壳 + Item 行容器解耦搭配）。内置微信小程序 <root-portal> 穿透层级挂载、左侧勾选圆圈平滑切入展开动画、全选联动、超出数量自动收纳进‘更多’气泡 Popover，解耦危险操作确认（通过 @action-confirm 派发至父级处理）。",
         isGlobal: false,
         importStatement: `import ZpBatchList from '@/components/zp-batch-list/zp-batch-list.vue';\nimport ZpBatchItem from '@/components/zp-batch-item/zp-batch-item.vue';`,
         props: [
@@ -356,7 +356,7 @@ export default {
             name: "[List] selectedCount",
             type: "Number",
             default: "0",
-            desc: "当前已选中的条目总数（未选中时底栏操作项自动置灰禁用）"
+            desc: "当前已选中的条目总数（为 0 时底栏操作项自动置灰且不可点击）"
           },
           {
             name: "[List] allChecked",
@@ -368,7 +368,7 @@ export default {
             name: "[List] actions",
             type: "Array",
             default: "() => []",
-            desc: "底部操作项配置数组。项格式: { key: 'delete', text: '删除', icon: 'trash', color: '#ff4d4f', confirm: true, confirmContent: '确定删除选中的数据吗？' }"
+            desc: "底部操作项配置数组。项格式: { key: 'delete', text: '删除', icon: 'trash', color: '#ff4d4f', confirm: true }"
           },
           {
             name: "[List] maxShow",
@@ -380,13 +380,13 @@ export default {
             name: "[List] primaryColor",
             type: "String",
             default: "'#2979ff'",
-            desc: "全选文字高亮色及二次确认按钮主色调"
+            desc: "全选文字高亮色"
           },
           {
             name: "[Item] manage",
             type: "Boolean",
             default: "false",
-            desc: "行组件管理状态（通常直接透传 List 的 manage 状态，控制左侧勾选圆圈的动画宽度展开）"
+            desc: "行组件管理状态（透传 List 的 manage 状态，控制左侧勾选圆圈的动画宽度展开）"
           },
           {
             name: "[Item] checked",
@@ -405,12 +405,17 @@ export default {
           {
             name: "[List] @select-all",
             args: "无",
-            desc: "点击底栏第一项‘全选/已选’时触发，通常在此执行全选/全不选逻辑"
+            desc: "点击底栏第一项‘全选/已选’时触发，通常在此切换全选/全不选"
           },
           {
             name: "[List] @action",
             args: "(actionKey: String)",
-            desc: "点击底栏或气泡菜单中的某操作项时触发（若配了 confirm: true，则是在二次弹窗确认后才触发）"
+            desc: "点击【不需要二次确认 (confirm: false)】的操作项时直接派发"
+          },
+          {
+            name: "[List] @action-confirm",
+            args: "(action: Object)",
+            desc: "【解耦推荐】点击【配置了 confirm: true】的危险项时派发，携带当前 action 配置，交由父组件调用弹窗确认"
           },
           {
             name: "[Item] @toggle",
@@ -425,109 +430,12 @@ export default {
         ],
         slots: [
           { name: "[List] default", desc: "主列表插槽，内部通过 v-for 循环渲染 zp-batch-item" },
-          { name: "[Item] default", desc: "每行条目的自定义视图内容插槽（放置具体的卡片或文本信息）" }
+          { name: "[Item] default", desc: "每行条目的自定义视图内容插槽" }
         ],
         exampleCode: `<template>
   <view class="page">
-    <!-- 顶部导航/操作区：切换管理模式 -->
-    <view class="top-bar">
-      <button size="mini" @tap="isManage = !isManage">
-        {{ isManage ? '完成' : '批量管理' }}
-      </button>
-    </view>
-
-    <!-- 1. 批量管理外壳容器 -->
-    <zp-batch-list
-      :manage="isManage"
-      :selected-count="selectedIds.length"
-      :all-checked="isAllChecked"
-      :actions="batchActions"
-      :max-show="4"
-      @select-all="handleSelectAll"
-      @action="handleBatchAction"
-    >
-      <!-- 2. 行条目容器 -->
-      <zp-batch-item
-        v-for="item in dataList"
-        :key="item.id"
-        :manage="isManage"
-        :checked="selectedIds.includes(item.id)"
-        @toggle="toggleItem(item.id)"
-        @row-click="goToDetail(item.id)"
-      >
-        <!-- 业务自定义行卡片内容 -->
-        <view class="record-card">
-          <text class="title">{{ item.title }}</text>
-          <text class="time">{{ item.createTime }}</text>
-        </view>
-      </zp-batch-item>
-    </zp-batch-list>
-  </view>
-</template>
-
-<script>
-import ZpBatchList from '@/components/zp-batch-list/zp-batch-list.vue';
-import ZpBatchItem from '@/components/zp-batch-item/zp-batch-item.vue';
-
-export default {
-  components: { ZpBatchList, ZpBatchItem },
-  data() {
-    return {
-      isManage: false,
-      selectedIds: [],
-      dataList: [
-        { id: 1, title: '巡检记录 #101', createTime: '2025-05-01' },
-        { id: 2, title: '巡检记录 #102', createTime: '2025-05-02' }
-      ],
-      // 底栏操作项配置
-      batchActions: [
-        { key: 'export', text: '导出', icon: 'download' },
-        { 
-          key: 'delete', 
-          text: '删除', 
-          icon: 'trash', 
-          color: '#ef4444', 
-          confirm: true, // 开启危险操作二次弹窗确认
-          confirmContent: '删除后无法恢复，确定批量删除所选项吗？' 
-        }
-      ]
-    };
-  },
-  computed: {
-    isAllChecked() {
-      return this.dataList.length > 0 && this.selectedIds.length === this.dataList.length;
-    }
-  },
-  methods: {
-    // 切换单个选中
-    toggleItem(id) {
-      const idx = this.selectedIds.indexOf(id);
-      if (idx > -1) this.selectedIds.splice(idx, 1);
-      else this.selectedIds.push(id);
-    },
-    // 全选 / 全不选
-    handleSelectAll() {
-      if (this.isAllChecked) this.selectedIds = [];
-      else this.selectedIds = this.dataList.map(item => item.id);
-    },
-    // 响应批量操作
-    handleBatchAction(actionKey) {
-      if (actionKey === 'delete') {
-        this.dataList = this.dataList.filter(i => !this.selectedIds.includes(i.id));
-        this.selectedIds = [];
-        this.isManage = false;
-        uni.showToast({ title: '已批量删除', icon: 'success' });
-      } else if (actionKey === 'export') {
-        console.log('导出选中 IDs:', this.selectedIds);
-      }
-    },
-    goToDetail(id) {
-      console.log('普通点击进入详情页：', id);
-    }
-  }
-};
-<\/script>`
-      }
+    <button size="mini" @tap="isManage = !isManage">
+      {{
     ]
   },
   {
@@ -580,88 +488,88 @@ export default {
           }
         ],
         slots: [],
-        exampleCode: `<script>
+        exampleCode: `< script >
 import ossUpload from '@/utils/upload.js';
 
-export default {
-  // 1. 混入 Mixin
-  mixins: [ossUpload],
-  data() {
-    return {
-      uploadedUrls: []
-    };
-  },
-  methods: {
-    // 2. 业务中一键调用选图并直传
-    async handleChoosePhoto() {
-      try {
-        const results = await this.chooseAndUploadImage(
-          { count: 3 }, // 最多选3张
-          (percent, text) => {
-            console.log(percent, text); // 打印进度，如 '正在上传 50%', '正在上传 1/2'
-          },
-          true,          // 开启多图并发上传
-          'user/avatar'  // OSS 存储目录
-        );
+    export default {
+      // 1. 混入 Mixin
+      mixins: [ossUpload],
+      data() {
+        return {
+          uploadedUrls: []
+        };
+      },
+      methods: {
+        // 2. 业务中一键调用选图并直传
+        async handleChoosePhoto() {
+          try {
+            const results = await this.chooseAndUploadImage(
+              { count: 3 }, // 最多选3张
+              (percent, text) => {
+                console.log(percent, text); // 打印进度，如 '正在上传 50%', '正在上传 1/2'
+              },
+              true,          // 开启多图并发上传
+              'user/avatar'  // OSS 存储目录
+            );
 
-        // 获取上传成功后的公网图片链接
-        this.uploadedUrls = results.map(item => item.url);
-        console.log('上传成功：', this.uploadedUrls);
-      } catch (err) {
-        console.error('上传中断或失败：', err);
+            // 获取上传成功后的公网图片链接
+            this.uploadedUrls = results.map(item => item.url);
+            console.log('上传成功：', this.uploadedUrls);
+          } catch (err) {
+            console.error('上传中断或失败：', err);
+          }
+        }
       }
-    }
-  }
-};
+    };
 <\/script>`
       },
-      {
-        id: "phone-auth-mixin",
-        name: "phoneAuthMixin 微信手机号授权混入",
-        label: "手机号授权",
+{
+  id: "phone-auth-mixin",
+    name: "phoneAuthMixin 微信手机号授权混入",
+      label: "手机号授权",
         desc: "专用于微信小程序一键获取并安全存储手机号的公共 Mixin。内置 open-type='getPhoneNumber' 开放能力回调、用户拒绝拦截提示、向后端发送动态 code 换取真实手机号、本地持久化缓存（user_phone_number）以及成功向外派发事件。",
-        isGlobal: false,
-        importStatement: `import phoneAuthMixin from '@/utils/phoneAuthMixin.js';`,
-        props: [
-          {
-            name: "phoneNumber",
-            type: "Data String",
-            default: "''",
-            desc: "已授权成功的手机号响应式变量，组件 created 阶段会自动尝试从本地缓存读取"
-          },
-          {
-            name: "onGetPhoneNumber(e)",
-            type: "Method (Event)",
-            default: "-",
-            desc: "【核心绑定】微信授权按钮 @getphonenumber 必须绑定的方法，内置拒绝授权拦截与 code 获取"
-          },
-          {
-            name: "clearPhoneAuth()",
-            type: "Method",
-            default: "-",
-            desc: "清空当前组件中的 phoneNumber 并移除本地缓存中的 'user_phone_number'"
-          },
-          {
-            name: "initPhoneNumber()",
-            type: "Method",
-            default: "-",
-            desc: "主动从本地缓存中重新读取并刷新 phoneNumber"
-          }
-        ],
-        emits: [
-          {
-            name: "auth-success",
-            args: "(phoneNumber: String)",
-            desc: "向后端成功换取真实手机号后对外派发的通知事件，参数为解密后的完整手机号码"
-          },
-          {
-            name: "update:show",
-            args: "(show: Boolean = false)",
-            desc: "授权成功后自动派发，常用于支持 :show.sync 语法糖自动关闭外层弹出的授权弹窗"
-          }
-        ],
-        slots: [],
-        exampleCode: `<template>
+          isGlobal: false,
+            importStatement: `import phoneAuthMixin from '@/utils/phoneAuthMixin.js';`,
+              props: [
+                {
+                  name: "phoneNumber",
+                  type: "Data String",
+                  default: "''",
+                  desc: "已授权成功的手机号响应式变量，组件 created 阶段会自动尝试从本地缓存读取"
+                },
+                {
+                  name: "onGetPhoneNumber(e)",
+                  type: "Method (Event)",
+                  default: "-",
+                  desc: "【核心绑定】微信授权按钮 @getphonenumber 必须绑定的方法，内置拒绝授权拦截与 code 获取"
+                },
+                {
+                  name: "clearPhoneAuth()",
+                  type: "Method",
+                  default: "-",
+                  desc: "清空当前组件中的 phoneNumber 并移除本地缓存中的 'user_phone_number'"
+                },
+                {
+                  name: "initPhoneNumber()",
+                  type: "Method",
+                  default: "-",
+                  desc: "主动从本地缓存中重新读取并刷新 phoneNumber"
+                }
+              ],
+                emits: [
+                  {
+                    name: "auth-success",
+                    args: "(phoneNumber: String)",
+                    desc: "向后端成功换取真实手机号后对外派发的通知事件，参数为解密后的完整手机号码"
+                  },
+                  {
+                    name: "update:show",
+                    args: "(show: Boolean = false)",
+                    desc: "授权成功后自动派发，常用于支持 :show.sync 语法糖自动关闭外层弹出的授权弹窗"
+                  }
+                ],
+                  slots: [],
+                    exampleCode: `<template>
   <view class="auth-box">
     <!-- 如果已拿到手机号，直接展示 -->
     <view v-if="phoneNumber" class="phone-show">
@@ -696,30 +604,30 @@ export default {
   }
 };
 <\/script>`
-      }
+}
     ]
   },
-  {
-    category: "工具JS",
+{
+  category: "工具JS",
     icon: "file-code",
-    items: [
-      {
-        id: "wx-silent-login",
-        name: "wxLogin 微信静默登录",
-        label: "静默登录",
-        desc: "微信小程序一键免密静默登录工具函数。自动调用 uni.login 获取临时 code，换取后端 openid/token 并自动持久化存储（setToken），返回包含 token 的 Promise，全流程内置 Loading 与错误 Toast 拦截提示。",
-        isGlobal: false,
-        importStatement: `import wxLogin from '@/utils/login.js';`,
-        props: [
-          { name: "入参", type: "无", default: "无", desc: "函数无需传递任何参数，直接调用 wxLogin() 即可" },
-          { name: "返回值", type: "Promise<String>", default: "-", desc: "Promise 成功时 resolve 返回后端的授权 token 字符串；失败 reject 异常" }
-        ],
-        emits: [
-          { name: "resolve(token)", args: "token: String", desc: "静默登录成功，已自动调用 setToken 写入本地缓存，返回最新 token" },
-          { name: "reject(err)", args: "err: Object | String", desc: "获取 wx.code 失败或后端接口异常抛出" }
-        ],
-        slots: [],
-        exampleCode: `import wxLogin from '@/utils/login.js';
+      items: [
+        {
+          id: "wx-silent-login",
+          name: "wxLogin 微信静默登录",
+          label: "静默登录",
+          desc: "微信小程序一键免密静默登录工具函数。自动调用 uni.login 获取临时 code，换取后端 openid/token 并自动持久化存储（setToken），返回包含 token 的 Promise，全流程内置 Loading 与错误 Toast 拦截提示。",
+          isGlobal: false,
+          importStatement: `import wxLogin from '@/utils/login.js';`,
+          props: [
+            { name: "入参", type: "无", default: "无", desc: "函数无需传递任何参数，直接调用 wxLogin() 即可" },
+            { name: "返回值", type: "Promise<String>", default: "-", desc: "Promise 成功时 resolve 返回后端的授权 token 字符串；失败 reject 异常" }
+          ],
+          emits: [
+            { name: "resolve(token)", args: "token: String", desc: "静默登录成功，已自动调用 setToken 写入本地缓存，返回最新 token" },
+            { name: "reject(err)", args: "err: Object | String", desc: "获取 wx.code 失败或后端接口异常抛出" }
+          ],
+          slots: [],
+          exampleCode: `import wxLogin from '@/utils/login.js';
 
 export default {
   methods: {
@@ -736,7 +644,7 @@ export default {
     }
   }
 };`
-      }
-    ]
-  }
+        }
+      ]
+}
 ];
