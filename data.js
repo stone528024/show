@@ -435,7 +435,104 @@ export default {
         exampleCode: `<template>
   <view class="page">
     <button size="mini" @tap="isManage = !isManage">
-      {{
+      {{ isManage ? '完成' : '批量管理' }}
+    </button>
+
+    <!-- 1. 批量管理外壳 -->
+    <zp-batch-list
+      :manage="isManage"
+      :selected-count="selectedIds.length"
+      :all-checked="isAllChecked"
+      :actions="batchActions"
+      :max-show="4"
+      @select-all="handleSelectAll"
+      @action="handleBatchAction"
+      @action-confirm="handleActionNeedConfirm"
+    >
+      <!-- 2. 行条目 -->
+      <zp-batch-item
+        v-for="item in dataList"
+        :key="item.id"
+        :manage="isManage"
+        :checked="selectedIds.includes(item.id)"
+        @toggle="toggleItem(item.id)"
+        @row-click="goToDetail(item.id)"
+      >
+        <view class="record-card">
+          <text>{{ item.title }}</text>
+        </view>
+      </zp-batch-item>
+    </zp-batch-list>
+
+    <!-- 3. 父级灵活挂载任意 Modal（例如配合已录入的 ZpModal） -->
+    <zp-modal
+      ref="confirmModal"
+      title="危险操作确认"
+      :content="'确定对选中的 ' + selectedIds.length + ' 项执行删除吗？'"
+      :show-cancel-button="true"
+      confirm-color="#ef4444"
+      @confirm="executeDelete"
+    />
+  </view>
+</template>
+
+<script>
+import ZpBatchList from '@/components/zp-batch-list/zp-batch-list.vue';
+import ZpBatchItem from '@/components/zp-batch-item/zp-batch-item.vue';
+import ZpModal from '@/components/zp-modal/zp-modal.vue';
+
+export default {
+  components: { ZpBatchList, ZpBatchItem, ZpModal },
+  data() {
+    return {
+      isManage: false,
+      selectedIds: [],
+      dataList: [{ id: 1, title: '工单 #101' }, { id: 2, title: '工单 #102' }],
+      batchActions: [
+        { key: 'export', text: '导出', icon: 'download' },
+        { key: 'delete', text: '删除', icon: 'trash', color: '#ef4444', confirm: true }
+      ]
+    };
+  },
+  computed: {
+    isAllChecked() {
+      return this.dataList.length > 0 && this.selectedIds.length === this.dataList.length;
+    }
+  },
+  methods: {
+    toggleItem(id) {
+      const idx = this.selectedIds.indexOf(id);
+      if (idx > -1) this.selectedIds.splice(idx, 1);
+      else this.selectedIds.push(id);
+    },
+    handleSelectAll() {
+      if (this.isAllChecked) this.selectedIds = [];
+      else this.selectedIds = this.dataList.map(item => item.id);
+    },
+    // 普通操作
+    handleBatchAction(key) {
+      if (key === 'export') console.log('导出：', this.selectedIds);
+    },
+    // 危险操作：由父组件弹出确认
+    handleActionNeedConfirm(action) {
+      if (action.key === 'delete') {
+        this.$refs.confirmModal.open();
+      }
+    },
+    // 用户确认后真正执行
+    executeDelete() {
+      this.dataList = this.dataList.filter(i => !this.selectedIds.includes(i.id));
+      this.selectedIds = [];
+      this.isManage = false;
+      uni.showToast({ title: '删除成功', icon: 'success' });
+    },
+    goToDetail(id) {
+      console.log('查看详情：', id);
+    }
+  }
+};
+<\/script>`
+      }
     ]
   },
   {
@@ -488,88 +585,88 @@ export default {
           }
         ],
         slots: [],
-        exampleCode: `< script >
+        exampleCode: `<script>
 import ossUpload from '@/utils/upload.js';
 
-    export default {
-      // 1. 混入 Mixin
-      mixins: [ossUpload],
-      data() {
-        return {
-          uploadedUrls: []
-        };
-      },
-      methods: {
-        // 2. 业务中一键调用选图并直传
-        async handleChoosePhoto() {
-          try {
-            const results = await this.chooseAndUploadImage(
-              { count: 3 }, // 最多选3张
-              (percent, text) => {
-                console.log(percent, text); // 打印进度，如 '正在上传 50%', '正在上传 1/2'
-              },
-              true,          // 开启多图并发上传
-              'user/avatar'  // OSS 存储目录
-            );
-
-            // 获取上传成功后的公网图片链接
-            this.uploadedUrls = results.map(item => item.url);
-            console.log('上传成功：', this.uploadedUrls);
-          } catch (err) {
-            console.error('上传中断或失败：', err);
-          }
-        }
-      }
+export default {
+  // 1. 混入 Mixin
+  mixins: [ossUpload],
+  data() {
+    return {
+      uploadedUrls: []
     };
+  },
+  methods: {
+    // 2. 业务中一键调用选图并直传
+    async handleChoosePhoto() {
+      try {
+        const results = await this.chooseAndUploadImage(
+          { count: 3 }, // 最多选3张
+          (percent, text) => {
+            console.log(percent, text); // 打印进度，如 '正在上传 50%', '正在上传 1/2'
+          },
+          true,          // 开启多图并发上传
+          'user/avatar'  // OSS 存储目录
+        );
+
+        // 获取上传成功后的公网图片链接
+        this.uploadedUrls = results.map(item => item.url);
+        console.log('上传成功：', this.uploadedUrls);
+      } catch (err) {
+        console.error('上传中断或失败：', err);
+      }
+    }
+  }
+};
 <\/script>`
       },
-{
-  id: "phone-auth-mixin",
-    name: "phoneAuthMixin 微信手机号授权混入",
-      label: "手机号授权",
+      {
+        id: "phone-auth-mixin",
+        name: "phoneAuthMixin 微信手机号授权混入",
+        label: "手机号授权",
         desc: "专用于微信小程序一键获取并安全存储手机号的公共 Mixin。内置 open-type='getPhoneNumber' 开放能力回调、用户拒绝拦截提示、向后端发送动态 code 换取真实手机号、本地持久化缓存（user_phone_number）以及成功向外派发事件。",
-          isGlobal: false,
-            importStatement: `import phoneAuthMixin from '@/utils/phoneAuthMixin.js';`,
-              props: [
-                {
-                  name: "phoneNumber",
-                  type: "Data String",
-                  default: "''",
-                  desc: "已授权成功的手机号响应式变量，组件 created 阶段会自动尝试从本地缓存读取"
-                },
-                {
-                  name: "onGetPhoneNumber(e)",
-                  type: "Method (Event)",
-                  default: "-",
-                  desc: "【核心绑定】微信授权按钮 @getphonenumber 必须绑定的方法，内置拒绝授权拦截与 code 获取"
-                },
-                {
-                  name: "clearPhoneAuth()",
-                  type: "Method",
-                  default: "-",
-                  desc: "清空当前组件中的 phoneNumber 并移除本地缓存中的 'user_phone_number'"
-                },
-                {
-                  name: "initPhoneNumber()",
-                  type: "Method",
-                  default: "-",
-                  desc: "主动从本地缓存中重新读取并刷新 phoneNumber"
-                }
-              ],
-                emits: [
-                  {
-                    name: "auth-success",
-                    args: "(phoneNumber: String)",
-                    desc: "向后端成功换取真实手机号后对外派发的通知事件，参数为解密后的完整手机号码"
-                  },
-                  {
-                    name: "update:show",
-                    args: "(show: Boolean = false)",
-                    desc: "授权成功后自动派发，常用于支持 :show.sync 语法糖自动关闭外层弹出的授权弹窗"
-                  }
-                ],
-                  slots: [],
-                    exampleCode: `<template>
+        isGlobal: false,
+        importStatement: `import phoneAuthMixin from '@/utils/phoneAuthMixin.js';`,
+        props: [
+          {
+            name: "phoneNumber",
+            type: "Data String",
+            default: "''",
+            desc: "已授权成功的手机号响应式变量，组件 created 阶段会自动尝试从本地缓存读取"
+          },
+          {
+            name: "onGetPhoneNumber(e)",
+            type: "Method (Event)",
+            default: "-",
+            desc: "【核心绑定】微信授权按钮 @getphonenumber 必须绑定的方法，内置拒绝授权拦截与 code 获取"
+          },
+          {
+            name: "clearPhoneAuth()",
+            type: "Method",
+            default: "-",
+            desc: "清空当前组件中的 phoneNumber 并移除本地缓存中的 'user_phone_number'"
+          },
+          {
+            name: "initPhoneNumber()",
+            type: "Method",
+            default: "-",
+            desc: "主动从本地缓存中重新读取并刷新 phoneNumber"
+          }
+        ],
+        emits: [
+          {
+            name: "auth-success",
+            args: "(phoneNumber: String)",
+            desc: "向后端成功换取真实手机号后对外派发的通知事件，参数为解密后的完整手机号码"
+          },
+          {
+            name: "update:show",
+            args: "(show: Boolean = false)",
+            desc: "授权成功后自动派发，常用于支持 :show.sync 语法糖自动关闭外层弹出的授权弹窗"
+          }
+        ],
+        slots: [],
+        exampleCode: `<template>
   <view class="auth-box">
     <!-- 如果已拿到手机号，直接展示 -->
     <view v-if="phoneNumber" class="phone-show">
@@ -604,30 +701,30 @@ export default {
   }
 };
 <\/script>`
-}
+      }
     ]
   },
-{
-  category: "工具JS",
+  {
+    category: "工具JS",
     icon: "file-code",
-      items: [
-        {
-          id: "wx-silent-login",
-          name: "wxLogin 微信静默登录",
-          label: "静默登录",
-          desc: "微信小程序一键免密静默登录工具函数。自动调用 uni.login 获取临时 code，换取后端 openid/token 并自动持久化存储（setToken），返回包含 token 的 Promise，全流程内置 Loading 与错误 Toast 拦截提示。",
-          isGlobal: false,
-          importStatement: `import wxLogin from '@/utils/login.js';`,
-          props: [
-            { name: "入参", type: "无", default: "无", desc: "函数无需传递任何参数，直接调用 wxLogin() 即可" },
-            { name: "返回值", type: "Promise<String>", default: "-", desc: "Promise 成功时 resolve 返回后端的授权 token 字符串；失败 reject 异常" }
-          ],
-          emits: [
-            { name: "resolve(token)", args: "token: String", desc: "静默登录成功，已自动调用 setToken 写入本地缓存，返回最新 token" },
-            { name: "reject(err)", args: "err: Object | String", desc: "获取 wx.code 失败或后端接口异常抛出" }
-          ],
-          slots: [],
-          exampleCode: `import wxLogin from '@/utils/login.js';
+    items: [
+      {
+        id: "wx-silent-login",
+        name: "wxLogin 微信静默登录",
+        label: "静默登录",
+        desc: "微信小程序一键免密静默登录工具函数。自动调用 uni.login 获取临时 code，换取后端 openid/token 并自动持久化存储（setToken），返回包含 token 的 Promise，全流程内置 Loading 与错误 Toast 拦截提示。",
+        isGlobal: false,
+        importStatement: `import wxLogin from '@/utils/login.js';`,
+        props: [
+          { name: "入参", type: "无", default: "无", desc: "函数无需传递任何参数，直接调用 wxLogin() 即可" },
+          { name: "返回值", type: "Promise<String>", default: "-", desc: "Promise 成功时 resolve 返回后端的授权 token 字符串；失败 reject 异常" }
+        ],
+        emits: [
+          { name: "resolve(token)", args: "token: String", desc: "静默登录成功，已自动调用 setToken 写入本地缓存，返回最新 token" },
+          { name: "reject(err)", args: "err: Object | String", desc: "获取 wx.code 失败或后端接口异常抛出" }
+        ],
+        slots: [],
+        exampleCode: `import wxLogin from '@/utils/login.js';
 
 export default {
   methods: {
@@ -644,7 +741,7 @@ export default {
     }
   }
 };`
-        }
-      ]
-}
+      }
+    ]
+  }
 ];
