@@ -267,6 +267,266 @@ export default {
   }
 };
 <\/script>`
+      },
+      {
+        id: "zp-modal",
+        name: "ZpModal 动效弹窗",
+        tag: "zp-modal",
+        label: "动效模态框",
+        desc: "移动端高质感模态弹窗组件。内置 CSS 帧动画缩放回弹入场（1.05 回弹）与淡出退场机制，自带蒙层防触摸穿透。通过 ref 控制 open()/close() 唤起，支持自定义内容插槽、定制按钮颜色文案及点击遮罩关闭拦截。",
+        isGlobal: false,
+        importStatement: `import ZpModal from '@/components/zp-modal/zp-modal.vue';`,
+        props: [
+          { name: "title", type: "String", default: "''", desc: "弹窗头部标题，为空时主体内容区域自动向上补齐间距" },
+          { name: "content", type: "String", default: "''", desc: "弹窗正文文本（若传入 default 插槽则插槽优先渲染）" },
+          { name: "confirmText", type: "String", default: "'确认'", desc: "确认按钮文案" },
+          { name: "cancelText", type: "String", default: "'取消'", desc: "取消按钮文案" },
+          { name: "showConfirmButton", type: "Boolean", default: "true", desc: "是否显示底部确认按钮" },
+          { name: "showCancelButton", type: "Boolean", default: "false", desc: "是否显示底部取消按钮（单按钮提示或双按钮确认场景）" },
+          { name: "confirmColor", type: "String", default: "'#2979ff'", desc: "确认按钮文字颜色" },
+          { name: "cancelColor", type: "String", default: "'#606266'", desc: "取消按钮文字颜色" },
+          { name: "closeOnClickOverlay", type: "Boolean", default: "false", desc: "点击背景遮罩层时是否自动关闭弹窗" }
+        ],
+        emits: [
+          { name: "open", args: "无", desc: "弹窗入场动效开始时触发" },
+          { name: "close", args: "无", desc: "弹窗退场动效完全结束（节点隐藏后）触发" },
+          { name: "confirm", args: "无", desc: "点击底部确认按钮触发（内部会自动执行 hide 关闭动画）" },
+          { name: "cancel", args: "无", desc: "点击底部取消按钮触发（内部会自动执行 hide 关闭动画）" }
+        ],
+        slots: [
+          { name: "default", desc: "自定义弹窗主体内容插槽，用于替代简单文本 content，可放置表单、富文本或复杂图文" }
+        ],
+        exampleCode: `<template>
+  <view class="container">
+    <button @tap="handleOpenModal">弹出确认框</button>
+
+    <!-- 按需引入组件，推荐使用 ref 控制 -->
+    <zp-modal
+      ref="myModal"
+      title="操作确认"
+      content="确定要提交本次检查单据吗？提交后将无法撤回。"
+      :show-cancel-button="true"
+      confirm-color="#4f46e5"
+      @confirm="onModalConfirm"
+      @cancel="onModalCancel"
+    />
+  </view>
+</template>
+
+<script>
+import ZpModal from '@/components/zp-modal/zp-modal.vue';
+
+export default {
+  components: {
+    ZpModal
+  },
+  methods: {
+    // 唤起弹窗
+    handleOpenModal() {
+      this.$refs.myModal.open();
+    },
+    // 确认回调
+    onModalConfirm() {
+      console.log('用户点击了确定提交');
+    },
+    // 取消回调
+    onModalCancel() {
+      console.log('用户取消了操作');
+    }
+  }
+};
+<\/script>`
+      },
+      {
+        id: "zp-batch-suite",
+        name: "ZpBatchList & Item 批量管理套件",
+        tag: "zp-batch-list / zp-batch-item",
+        label: "批量管理套件",
+        desc: "专为移动端打造的批量勾选管理套件（List 外壳 + Item 行容器组合使用）。内置平滑切入动画（左侧勾选圆圈展开、底栏上浮）、全选联动、超出数量自动折叠为‘更多’气泡 Popover、危险操作内置 ZpModal 二次确认、自动计算 iPhone 底部安全区及防遮挡内边距。",
+        isGlobal: false,
+        importStatement: `import ZpBatchList from '@/components/zp-batch-list/zp-batch-list.vue';\nimport ZpBatchItem from '@/components/zp-batch-item/zp-batch-item.vue';`,
+        props: [
+          {
+            name: "[List] manage",
+            type: "Boolean",
+            default: "false",
+            desc: "管理模式总开关。为 true 时展开底栏与所有 Item 左侧勾选框，并自动为列表底部增加防遮挡 padding"
+          },
+          {
+            name: "[List] selectedCount",
+            type: "Number",
+            default: "0",
+            desc: "当前已选中的条目总数（未选中时底栏操作项自动置灰禁用）"
+          },
+          {
+            name: "[List] allChecked",
+            type: "Boolean",
+            default: "false",
+            desc: "是否已处于全选状态（为 true 时底栏‘全选/已选’文字自动高亮主题色）"
+          },
+          {
+            name: "[List] actions",
+            type: "Array",
+            default: "() => []",
+            desc: "底部操作项配置数组。项格式: { key: 'delete', text: '删除', icon: 'trash', color: '#ff4d4f', confirm: true, confirmContent: '确定删除选中的数据吗？' }"
+          },
+          {
+            name: "[List] maxShow",
+            type: "Number",
+            default: "4",
+            desc: "底栏最大展示槽位数（含全选）。超出槽位的 actions 会自动收纳折叠进右上角的‘更多’气泡菜单"
+          },
+          {
+            name: "[List] primaryColor",
+            type: "String",
+            default: "'#2979ff'",
+            desc: "全选文字高亮色及二次确认按钮主色调"
+          },
+          {
+            name: "[Item] manage",
+            type: "Boolean",
+            default: "false",
+            desc: "行组件管理状态（通常直接透传 List 的 manage 状态，控制左侧勾选圆圈的动画宽度展开）"
+          },
+          {
+            name: "[Item] checked",
+            type: "Boolean",
+            default: "false",
+            desc: "当前行是否被选中"
+          },
+          {
+            name: "[Item] primaryColor",
+            type: "String",
+            default: "'#2979ff'",
+            desc: "选中圆圈的高亮背景颜色"
+          }
+        ],
+        emits: [
+          {
+            name: "[List] @select-all",
+            args: "无",
+            desc: "点击底栏第一项‘全选/已选’时触发，通常在此执行全选/全不选逻辑"
+          },
+          {
+            name: "[List] @action",
+            args: "(actionKey: String)",
+            desc: "点击底栏或气泡菜单中的某操作项时触发（若配了 confirm: true，则是在二次弹窗确认后才触发）"
+          },
+          {
+            name: "[Item] @toggle",
+            args: "无",
+            desc: "【管理模式下】点击行内任意区域或点击左侧单选圈时触发，用于切换该条目的选中状态"
+          },
+          {
+            name: "[Item] @row-click",
+            args: "无",
+            desc: "【非管理模式下】点击整行触发，常用于常规页面跳转或查看详情"
+          }
+        ],
+        slots: [
+          { name: "[List] default", desc: "主列表插槽，内部通过 v-for 循环渲染 zp-batch-item" },
+          { name: "[Item] default", desc: "每行条目的自定义视图内容插槽（放置具体的卡片或文本信息）" }
+        ],
+        exampleCode: `<template>
+  <view class="page">
+    <!-- 顶部导航/操作区：切换管理模式 -->
+    <view class="top-bar">
+      <button size="mini" @tap="isManage = !isManage">
+        {{ isManage ? '完成' : '批量管理' }}
+      </button>
+    </view>
+
+    <!-- 1. 批量管理外壳容器 -->
+    <zp-batch-list
+      :manage="isManage"
+      :selected-count="selectedIds.length"
+      :all-checked="isAllChecked"
+      :actions="batchActions"
+      :max-show="4"
+      @select-all="handleSelectAll"
+      @action="handleBatchAction"
+    >
+      <!-- 2. 行条目容器 -->
+      <zp-batch-item
+        v-for="item in dataList"
+        :key="item.id"
+        :manage="isManage"
+        :checked="selectedIds.includes(item.id)"
+        @toggle="toggleItem(item.id)"
+        @row-click="goToDetail(item.id)"
+      >
+        <!-- 业务自定义行卡片内容 -->
+        <view class="record-card">
+          <text class="title">{{ item.title }}</text>
+          <text class="time">{{ item.createTime }}</text>
+        </view>
+      </zp-batch-item>
+    </zp-batch-list>
+  </view>
+</template>
+
+<script>
+import ZpBatchList from '@/components/zp-batch-list/zp-batch-list.vue';
+import ZpBatchItem from '@/components/zp-batch-item/zp-batch-item.vue';
+
+export default {
+  components: { ZpBatchList, ZpBatchItem },
+  data() {
+    return {
+      isManage: false,
+      selectedIds: [],
+      dataList: [
+        { id: 1, title: '巡检记录 #101', createTime: '2025-05-01' },
+        { id: 2, title: '巡检记录 #102', createTime: '2025-05-02' }
+      ],
+      // 底栏操作项配置
+      batchActions: [
+        { key: 'export', text: '导出', icon: 'download' },
+        { 
+          key: 'delete', 
+          text: '删除', 
+          icon: 'trash', 
+          color: '#ef4444', 
+          confirm: true, // 开启危险操作二次弹窗确认
+          confirmContent: '删除后无法恢复，确定批量删除所选项吗？' 
+        }
+      ]
+    };
+  },
+  computed: {
+    isAllChecked() {
+      return this.dataList.length > 0 && this.selectedIds.length === this.dataList.length;
+    }
+  },
+  methods: {
+    // 切换单个选中
+    toggleItem(id) {
+      const idx = this.selectedIds.indexOf(id);
+      if (idx > -1) this.selectedIds.splice(idx, 1);
+      else this.selectedIds.push(id);
+    },
+    // 全选 / 全不选
+    handleSelectAll() {
+      if (this.isAllChecked) this.selectedIds = [];
+      else this.selectedIds = this.dataList.map(item => item.id);
+    },
+    // 响应批量操作
+    handleBatchAction(actionKey) {
+      if (actionKey === 'delete') {
+        this.dataList = this.dataList.filter(i => !this.selectedIds.includes(i.id));
+        this.selectedIds = [];
+        this.isManage = false;
+        uni.showToast({ title: '已批量删除', icon: 'success' });
+      } else if (actionKey === 'export') {
+        console.log('导出选中 IDs:', this.selectedIds);
+      }
+    },
+    goToDetail(id) {
+      console.log('普通点击进入详情页：', id);
+    }
+  }
+};
+<\/script>`
       }
     ]
   },
